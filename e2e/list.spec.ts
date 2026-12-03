@@ -743,7 +743,8 @@ test('view tabs: add each type, rename, duplicate, make private, delete', async 
   await page.goto(listUrl(scratch));
   await expect(rowOf(page, 'Tabbed')).toBeVisible();
   const tabs = page.getByRole('tablist').getByRole('tab');
-  await expect(tabs).toHaveText(['List', 'Board']);
+  // The built-in Overview tab always comes first and is never stored as a view.
+  await expect(tabs).toHaveText(['Overview', 'List', 'Board']);
 
   for (const type of ['Table', 'Calendar', 'Gantt', 'Workload', 'List', 'Board']) {
     await page.getByRole('button', { name: 'View', exact: true }).click();
@@ -751,19 +752,19 @@ test('view tabs: add each type, rename, duplicate, make private, delete', async 
     await page.getByRole('menuitem', { name: new RegExp(`^${type}`) }).click();
     await expect(page.getByRole('tab', { selected: true })).toHaveText(type);
   }
-  await expect(tabs).toHaveText(['List', 'Board', 'Table', 'Calendar', 'Gantt', 'Workload', 'List', 'Board']);
+  await expect(tabs).toHaveText(['Overview', 'List', 'Board', 'Table', 'Calendar', 'Gantt', 'Workload', 'List', 'Board']);
   await expect.poll(async () => (await db().from('views').select('id').eq('node_id', scratch.listId)).data?.length).toBe(8);
   await shot(page, 'tabs-many');
 
   // Rename the active (second) list view by double-click.
   await page.getByRole('tab', { selected: true }).click();
-  await tabs.nth(6).dblclick();
+  await tabs.nth(7).dblclick();
   await page.getByRole('tablist').getByRole('textbox').fill('My list');
   await page.getByRole('tablist').getByRole('textbox').press('Enter');
-  await expect(tabs.nth(6)).toHaveText('My list');
+  await expect(tabs.nth(7)).toHaveText('My list');
 
   // Duplicate, make private, delete through the view menu.
-  await tabs.nth(6).click();
+  await tabs.nth(7).click();
   await page.getByRole('button', { name: 'View options' }).click();
   await page.getByRole('menuitem', { name: 'Duplicate' }).click();
   await expect(page.getByRole('tab', { selected: true })).toHaveText('My list copy');
@@ -804,7 +805,7 @@ test('rename a default view from its menu', async ({ page, scratch }) => {
   await page.getByRole('tablist').getByRole('textbox').fill('Backlog');
   await page.getByRole('tablist').getByRole('textbox').press('Enter');
   await expect(page.getByRole('tab', { selected: true })).toHaveText('Backlog');
-  await expect(page.getByRole('tablist').getByRole('tab')).toHaveText(['Backlog', 'Board']);
+  await expect(page.getByRole('tablist').getByRole('tab')).toHaveText(['Overview', 'Backlog', 'Board']);
   // Escape cancels a rename.
   await page.getByRole('tab', { selected: true }).dblclick();
   await page.getByRole('tablist').getByRole('textbox').fill('Nope');
@@ -824,20 +825,20 @@ test('each view keeps its own config and collapsed groups', async ({ page, scrat
   await page.getByRole('button', { name: 'View', exact: true }).click();
   await page.getByRole('menuitem', { name: /^List/ }).click();
   await expect(page.getByRole('tab', { selected: true })).toHaveText('List');
-  await expect(page.getByRole('tablist').getByRole('tab')).toHaveCount(3);
+  await expect(page.getByRole('tablist').getByRole('tab')).toHaveCount(4); // Overview, List, Board, List
   await page.getByRole('button', { name: 'Me', exact: true }).click();
   await expect(titlesIn(page)).toHaveText(['Mine']);
   await (await groupHeader(page, 'In progress')).getByRole('button', { name: 'Collapse group' }).click();
 
   // The first list view is untouched.
-  await page.getByRole('tablist').getByRole('tab').first().click();
+  await page.getByRole('tablist').getByRole('tab').nth(1).click();
   await expect(titlesIn(page)).toHaveText(['Mine', 'Theirs']);
   await expect((await groupHeader(page, 'In progress')).getByRole('button', { name: 'Collapse group' })).toBeVisible();
   await (await groupHeader(page, 'To do')).getByRole('button', { name: 'Collapse group' }).click();
   await expect(titlesIn(page)).toHaveText(['Theirs']);
 
   // And back: Me mode and its own collapsed group.
-  await page.getByRole('tablist').getByRole('tab').nth(2).click();
+  await page.getByRole('tablist').getByRole('tab').nth(3).click();
   await expect(titlesIn(page)).toHaveText(['Mine']);
   await expect((await groupHeader(page, 'In progress')).getByRole('button', { name: 'Expand group' })).toBeVisible();
   await page.reload();

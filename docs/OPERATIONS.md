@@ -22,6 +22,7 @@ Public values (safe in git and in the browser):
 | `VITE_GOOGLE_AUTH` | `.env.<mode>.local` | `true` once Google is enabled in Supabase. |
 | `VITE_RELEASE` | set by the deploy shell, e.g. `VITE_RELEASE=$(git rev-parse --short HEAD)` | Tags client error reports. Defaults to `dev`. |
 | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `APP_ORIGIN`, `EMAIL_FROM`, `AI_MODEL` | `wrangler.jsonc` → `env.<env>.vars` | `APP_ORIGIN` has no trailing slash. |
+| `POLAR_SERVER`, `POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_BUSINESS` | `wrangler.jsonc` → `env.<env>.vars` | `POLAR_SERVER` is `sandbox` on staging and `production` on production; anything but `sandbox` uses the live Polar API. Without the product ids, checkout fails. |
 
 Secrets (never in git; set with `npx wrangler secret put NAME --env production`, and again with
 `--env staging`):
@@ -29,9 +30,9 @@ Secrets (never in git; set with `npx wrangler secret put NAME --env production`,
 | Name | Used by | If missing |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Orbit AI (`worker/ai.ts`) | AI routes answer 503 "AI is not configured". |
-| `SUPABASE_SERVICE_ROLE_KEY` | Worker routes that act without a user (billing webhooks, digests) | Those routes fail; check `.dev.vars.example` for which ones. |
-| `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` (+ `POLAR_PRODUCT_PRO`, `POLAR_PRODUCT_BUSINESS`, `POLAR_SERVER`) | Billing | Checkout and plan changes fail. |
-| `DIGEST_KEY` | Email digests | Digests are not sent. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Account deletion and the Polar webhook (`worker/service.ts`) | Those routes answer 503. |
+| `POLAR_ACCESS_TOKEN`, `POLAR_WEBHOOK_SECRET` | Billing | Checkout and plan changes fail. |
+| `DIGEST_KEY` | Email digests (`select key from private.digest_key` in that project's database) | Digests are not sent. |
 
 Held outside the app: the Supabase database password and service-role key (password manager), SMTP
 credentials, the Google OAuth client secret and the captcha secret (all in the Supabase dashboard),
@@ -126,8 +127,9 @@ up the rolled-back version through the "new version" prompt.
   logged as `Unhandled error: <message>`).
 - **Supabase**: dashboard › Reports (API, database, auth), and Advisors › Security and Performance
   after every migration. Set the usage/billing alerts for database size and egress.
-- **Dependencies**: Dependabot opens grouped update PRs weekly; CI runs `npm audit` (high and above,
-  non-blocking for now) and CodeQL weekly and on every PR.
+- **Dependencies**: Dependabot opens grouped update PRs weekly; CI's `audit` job fails on any high or
+  critical advisory in runtime dependencies (`npm audit --omit=dev`; dev tooling is left to
+  Dependabot), and CodeQL runs weekly and on every PR.
 
 ## Backups and point-in-time recovery
 

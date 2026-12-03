@@ -65,6 +65,7 @@ describe('runDigest', () => {
     const sent = email.send.mock.calls[0]![0] as { to: string; headers: Record<string, string> };
     expect(sent.to).toBe('sam@example.com');
     expect(sent.headers['List-Unsubscribe']).toBe(`<https://app.orbit.test/api/digest/unsubscribe?token=${TOKEN}>`);
+    expect(sent.headers['List-Unsubscribe-Post']).toBe('List-Unsubscribe=One-Click');
   });
 
   it('asks the database for nobody when email or the key is missing (asking marks people done)', async () => {
@@ -96,12 +97,22 @@ describe('runDigest', () => {
   });
 });
 
-describe('GET /api/digest/unsubscribe', () => {
+describe('/api/digest/unsubscribe', () => {
   const visit = (token: string, method = 'GET') => worker.fetch(new Request(`https://app.orbit.test/api/digest/unsubscribe?token=${encodeURIComponent(token)}`, { method }), env());
 
-  it('turns the digest off with a signed token, no sign-in needed', async () => {
-    const fetched = mockFetch({ 'rpc/digest_unsubscribe': () => reply(true) });
+  it('a visit (GET) only asks to confirm, so link scanners change nothing', async () => {
+    const fetched = mockFetch({});
     const res = await visit(TOKEN);
+    expect(res.status).toBe(200);
+    const html = await res.text();
+    expect(html).toContain('<form method="post">');
+    expect(html).toContain('Unsubscribe from the daily digest?');
+    expect(fetched).toHaveLength(0);
+  });
+
+  it('turns the digest off on POST (the confirm button or one-click) with a signed token, no sign-in needed', async () => {
+    const fetched = mockFetch({ 'rpc/digest_unsubscribe': () => reply(true) });
+    const res = await visit(TOKEN, 'POST');
     expect(res.status).toBe(200);
     expect(res.headers.get('content-type')).toContain('text/html');
     expect(res.headers.get('referrer-policy')).toBe('no-referrer');
@@ -111,12 +122,13 @@ describe('GET /api/digest/unsubscribe', () => {
 
   it('refuses a token the database does not recognise', async () => {
     mockFetch({ 'rpc/digest_unsubscribe': () => reply(false) });
-    expect((await visit(TOKEN)).status).toBe(400);
+    expect((await visit(TOKEN, 'POST')).status).toBe(400);
   });
 
   it('never asks the database about a malformed token', async () => {
     const fetched = mockFetch({});
     expect((await visit('nope')).status).toBe(400);
+    expect((await visit('nope', 'POST')).status).toBe(400);
     expect(fetched).toHaveLength(0);
   });
 
@@ -129,6 +141,6 @@ describe('GET /api/digest/unsubscribe', () => {
   it('says so when the database is down', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {});
     mockFetch({ 'rpc/digest_unsubscribe': () => reply({ message: 'down' }, 503) });
-    expect((await visit(TOKEN)).status).toBe(503);
+    expect((await visit(TOKEN, 'POST')).status).toBe(503);
   });
 });

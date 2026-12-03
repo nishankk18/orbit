@@ -119,7 +119,7 @@ function UserMenu() {
   return (
     <Menu>
       <MenuTrigger asChild>
-        <button className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 hover:bg-hover" aria-label="Account">
+        <button className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg px-1.5 hover:bg-hover" aria-label={`Account: ${profile?.display_name ?? ''}`}>
           <Avatar person={profile ? { ...profile } : undefined} size="md" tooltip={false} />
           <span className="min-w-0 flex-1 truncate text-left text-[13px] text-ink-2">{profile?.display_name}</span>
         </button>

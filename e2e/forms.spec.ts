@@ -6,7 +6,7 @@ import type { Page } from '@playwright/test';
 
 import { db } from './support/db';
 import { USERS } from './support/env';
-import { expect, listUrl, test } from './support/test';
+import { expect, listUrl, pageAs, test } from './support/test';
 
 async function shots(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: 'light' });
@@ -96,4 +96,15 @@ test('a wrong link says the form is not available', async ({ browser }) => {
   await visitor.goto('/f/not-a-real-token');
   await expect(visitor.getByRole('heading', { name: 'This form is not available' })).toBeVisible();
   await visitor.close();
+});
+
+test('a guest who can edit the list does not get "Forms…"', async ({ browser, scratch }) => {
+  const { error } = await db().from('access_grants').insert({ workspace_id: scratch.workspaceId, node_id: scratch.listId, user_id: USERS.casey.id, perm: 3 });
+  expect(error).toBeNull();
+  const casey = await pageAs(browser, 'casey');
+  await casey.goto(listUrl(scratch));
+  await casey.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(casey.getByRole('menuitem', { name: 'Sharing & permissions…' })).toBeVisible();
+  await expect(casey.getByRole('menuitem', { name: 'Forms…' })).toHaveCount(0);
+  await casey.context().close();
 });

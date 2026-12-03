@@ -1,9 +1,11 @@
 /**
  * Client portal: a public read-only link to a list (made, opened signed out, expired, turned off)
- * and approvals on a task (requested by Alex, answered by Sam, reported back in Alex's inbox).
+ * and approvals on a task (requested by Alex, answered by Sam, reported back in Alex's inbox;
+ * answered by a guest who can comment, and refused once that guest is view-only).
  */
 import { expect, listUrl, pageAs, test } from './support/test';
 import { dayISO, db, seedTasks } from './support/db';
+import { USERS } from './support/env';
 
 test('a public link shows the list signed out, and stops working when expired or turned off', async ({ page, browser, scratch }) => {
   await seedTasks(scratch, [
@@ -91,4 +93,41 @@ test('approvals: Alex asks Sam, Sam requests changes, Alex hears about it', asyn
   await page.goto(`/w/${scratch.slug}/inbox`);
   await expect(page.getByText(title).first()).toBeVisible();
   await expect(page.getByText('requested changes on').first()).toBeVisible();
+});
+
+test('approvals: a guest who can comment requests changes, then approves; view-only cannot answer', async ({ page, browser, scratch }) => {
+  const { error } = await db().from('access_grants').insert({ workspace_id: scratch.workspaceId, node_id: scratch.spaceId, user_id: USERS.casey.id, perm: 2, created_by: USERS.alex.id });
+  expect(error).toBeNull();
+  const title = `Client sign-off ${Math.random().toString(36).slice(2, 6)}`;
+  const [id] = await seedTasks(scratch, [{ title }]);
+
+  await page.goto(`${listUrl(scratch)}?task=${id}`);
+  const approvals = page.getByTestId('approvals');
+  await approvals.getByRole('button', { name: 'Request approval' }).click();
+  await page.getByPlaceholder('Assign people…').fill('Casey Morgan');
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('Escape');
+  const caseyRow = approvals.getByRole('listitem').filter({ hasText: 'Casey Morgan' });
+  await expect(caseyRow).toContainText('Waiting');
+
+  const casey = await pageAs(browser, 'casey');
+  await casey.goto(`${listUrl(scratch)}?task=${id}`);
+  const mine = casey.getByTestId('approvals');
+  await expect(mine.getByText('You were asked to approve this task.')).toBeVisible();
+  await mine.getByRole('button', { name: 'Request changes' }).click();
+  await mine.getByRole('textbox').fill('Use the new logo');
+  await mine.getByRole('button', { name: 'Send' }).click();
+  await expect(mine.getByRole('listitem').filter({ hasText: 'You' })).toContainText('Changes requested');
+  await expect(caseyRow).toContainText('Changes requested');
+
+  await mine.getByRole('button', { name: 'Approve instead' }).click();
+  await expect(mine.getByRole('listitem').filter({ hasText: 'You' })).toContainText('Approved');
+  await expect(caseyRow).toContainText('Approved');
+
+  // Down to view-only: the row stays visible but Casey can no longer answer.
+  await db().from('access_grants').update({ perm: 1 }).eq('node_id', scratch.spaceId).eq('user_id', USERS.casey.id);
+  await casey.reload();
+  await expect(mine.getByRole('listitem').filter({ hasText: 'You' })).toContainText('Approved');
+  await expect(mine.getByRole('button', { name: /Request changes|Approve/ })).toHaveCount(0);
+  await casey.context().close();
 });

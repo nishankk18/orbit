@@ -5,7 +5,7 @@
 --   own owner · mem, mem2 members · out outsider with a workspace of their own
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(41);
 
 create schema ntf;
 grant usage on schema ntf to authenticated, anon;
@@ -216,19 +216,27 @@ update public.profiles set timezone = (
   select name from pg_timezone_names where name ~ '^Etc/GMT[+-]\d+$' and extract(hour from now() at time zone name) = 14 limit 1
 ) where id = ntf.id('mem');
 insert into ntf.vals select 'key', to_jsonb(key) from private.digest_key;
+-- A task deleted since it was assigned drops out of "Newly assigned".
+update public.tasks set deleted_at = now() where id = ntf.id('Dlater');
 
 select ntf.anon();
 select throws_ok($$ select public.digest_batch('not the key') $$, '42501', null, 'the digest needs the key');
+select throws_ok($$ select public.digest_batch(null) $$, '42501', null, '... a missing one included');
+select throws_ok($$ select key from private.digest_key $$, '42501', null, 'signed-out visitors cannot read the key');
+select throws_ok($$ select private.digest_token(gen_random_uuid(), gen_random_uuid()) $$, '42501', null, '... or sign their own unsubscribe links');
 select lives_ok($$ insert into ntf.vals select 'b1', public.digest_batch((select val ->> 0 from ntf.vals where name = 'key'), 500) $$, '... and with it, runs signed out');
 select ntf.su();
 insert into ntf.vals select 'd', ntf.digest_for(val, 'mem2') from ntf.vals where name = 'b1';
 select ok((select (val -> 'overdue' ->> 'total')::int >= 1 from ntf.vals where name = 'd'), 'it lists overdue tasks for someone at 8am');
 select ok((select val -> 'overdue' -> 'items' @> jsonb_build_array(jsonb_build_object('title', 'Ntf Dover')) from ntf.vals where name = 'd'), '... by title');
 select is((select ntf.digest_for(val, 'mem') from ntf.vals where name = 'b1'), null, 'nobody else''s 8am is now');
+select ok((select val -> 'assigned' -> 'items' @> jsonb_build_array(jsonb_build_object('title', 'Ntf Dsoon')) from ntf.vals where name = 'd'), 'it lists newly assigned tasks');
+select ok((select not (val -> 'assigned' -> 'items' @> jsonb_build_array(jsonb_build_object('title', 'Ntf Dlater'))) from ntf.vals where name = 'd'), '... but not deleted ones');
 select is(ntf.digest_for(public.digest_batch((select val ->> 0 from ntf.vals where name = 'key'), 500), 'mem2'), null, 'one digest a day');
 
 select ntf.anon();
 select is(public.digest_unsubscribe((select val ->> 'unsubscribe' from ntf.vals where name = 'd') || '0'), false, 'a tampered unsubscribe link does nothing');
+select is(public.digest_unsubscribe(ntf.id('mem') || substr((select val ->> 'unsubscribe' from ntf.vals where name = 'd'), 37)), false, '... nor does one signed for someone else');
 select is(public.digest_unsubscribe((select val ->> 'unsubscribe' from ntf.vals where name = 'd')), true, 'the signed link unsubscribes, signed out');
 select ntf.su();
 select is((select digest from public.notification_prefs where user_id = ntf.id('mem2') and workspace_id = ntf.id('ws')), false, '... and the digest is off');

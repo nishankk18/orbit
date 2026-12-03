@@ -65,7 +65,7 @@ let draft = { text: '', description: '' };
 // ---------------------------------------------------------------------------------------------
 
 function tone(color: string): CSSProperties {
-  return { background: `color-mix(in srgb, ${color} 16%, transparent)`, color: `color-mix(in srgb, ${color} 72%, var(--ink))` };
+  return { background: `color-mix(in srgb, ${color} 16%, transparent)`, color: `color-mix(in srgb, ${color} 45%, var(--ink))` };
 }
 
 function chipColor(chip: TokenChip, env: FieldEnv, listId: string | null): string {

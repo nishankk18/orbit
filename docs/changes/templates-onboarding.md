@@ -45,3 +45,15 @@ Reviewed by a second engineer. **Nothing could be run during the review.** The d
 - Templates saved before this fix may already contain private content. There is no source link to detect them, so admins should review templates saved from private items.
 - Saved views that filter by status are not remapped, because statuses travel by name. Field and group ids in views are remapped.
 - A gallery payload can be up to 4 MB, so one RPC call can insert many rows. Only members can do this, and only where they could already create items.
+
+## Review (December)
+
+Third pass: ran everything the previous review could not.
+
+- **Migration** `20261117100550_templates_private.sql` is applied locally (`migration list` shows it; the live `save_template` and `template_node` bodies contain the private checks). No new migration was needed, and no signatures changed, so `database.types.ts` is unchanged.
+- **pgTAP**: `npx supabase test db` all 15 files pass, 608 tests; `templates.test.sql` 36/36, including the two private-item cases.
+- **Vitest** `src/features/templates src/features/command src/features/nodes`: 9 files, 91/91.
+- **Typecheck and lint**: clean (`npm run typecheck`, `npm run lint`).
+- **Playwright** `e2e/templates-onboarding.spec.ts --project=desktop`: 2/2, twice in a row. Earlier runs failed 1 of 2. Traces showed Vite HMR updates and full page reloads from other engineers' edits detaching the open dialog or menu mid-step. That is a shared dev server problem, not a product bug, and it does not happen in CI. The spec was not changed.
+- **Browser walkthrough** (alex, Acme): "Save as template…" is shown for the Product space and the Bugs list. It is hidden for the private Leadership space, its child list Hiring (via `private_path`), and docs. I saved Bugs as a template and used it from Marketing → New list → Use a template. All 4 tasks were copied with the same relative dates, assignees were dropped, and statuses were carried. Settings → Templates listed it, and delete with confirm left the empty state. On Home, the Get started card showed 1 of 5, "Add a sample project" opened it with tasks, subtasks and a comment, and "Remove sample project" moved it to Trash. The New doc dialog reads "New doc" and "Create doc". I removed the test template and list afterwards.
+- **Found and fixed**: nothing new. The previous review's fixes work as written.

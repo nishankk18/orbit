@@ -35,8 +35,13 @@ function looksAllDay(iso: string): boolean {
   return /T00:00:00(\.0+)?(Z|\+00:00|\+00)$/.test(iso);
 }
 
+/** Something an automation did (its comments have no person as actor). */
+export function isAutomation(n: Pick<Notification, 'data'>): boolean {
+  return n.data?.changes?.automation === true;
+}
+
 export function buildSentence(n: Pick<Notification, 'kind' | 'data' | 'actor_id'>, env: SentenceEnv): Sentence {
-  const actor = env.actorName(n.actor_id);
+  const actor = isAutomation(n) ? 'Orbit automation' : env.actorName(n.actor_id);
   const ref = typeof n.data?.ref === 'string' ? n.data.ref : '';
   const title = typeof n.data?.title === 'string' && n.data.title.trim() ? n.data.title.trim() : 'Untitled task';
   let verb = 'updated';

@@ -35,7 +35,7 @@ export function GroupLabel({ field, group, ctx, hint }: { field: FieldDef | null
     const s = ctx.statuses.get(group.key);
     return (
       <span className="flex min-w-0 items-center gap-2">
-        <span className="inline-flex h-6 min-w-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold tracking-wide uppercase" style={{ background: s ? `color-mix(in srgb, ${s.color} 18%, transparent)` : 'var(--muted)', color: s ? `color-mix(in srgb, ${s.color} 72%, var(--ink))` : 'var(--ink-3)' }}>
+        <span className="inline-flex h-6 min-w-0 items-center gap-1.5 rounded-md px-2 text-xs font-semibold tracking-wide uppercase" style={{ background: s ? `color-mix(in srgb, ${s.color} 18%, transparent)` : 'var(--muted)', color: s ? `color-mix(in srgb, ${s.color} 45%, var(--ink))` : 'var(--ink-3)' }}>
           <StatusIcon status={s} size={12} />
           <span className="truncate">{group.label}</span>
         </span>

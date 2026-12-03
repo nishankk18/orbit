@@ -18,6 +18,9 @@ export function checkHeaders(headers) {
     if (!csp.includes("frame-ancestors 'none'")) problems.push("CSP does not forbid framing (frame-ancestors 'none').");
     if (!csp.includes("script-src 'self'")) problems.push("CSP does not restrict scripts to 'self'.");
     if (!csp.includes('report-uri /api/csp-report')) problems.push('CSP does not report violations to /api/csp-report.');
+    if (csp.includes('report-to csp') && !/\bcsp="\/api\/csp-report"/.test(headers.get('reporting-endpoints') ?? '')) {
+      problems.push('CSP report-to names "csp" but Reporting-Endpoints does not define it.');
+    }
     if (/127\.0\.0\.1|localhost/.test(csp)) problems.push('CSP names a local address: the build was made with local Supabase settings.');
   }
   const maxAge = Number(/max-age=(\d+)/.exec(headers.get('strict-transport-security') ?? '')?.[1] ?? 0);

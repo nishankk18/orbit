@@ -3,7 +3,9 @@
  * for whom it is now 8am (digest on, not yet sent today) and hands back what to tell them, and each
  * gets one email per workspace. The Worker has no service-role key, so it proves itself with
  * DIGEST_KEY to the one RPC that serves this (public.digest_batch). Unsubscribe links carry a token
- * the database signed; GET /api/digest/unsubscribe turns the digest off without signing in.
+ * the database signed; /api/digest/unsubscribe turns the digest off without signing in (GET asks to
+ * confirm, so link scanners that open it change nothing; POST, from that page or a mail client's
+ * RFC 8058 one-click button, unsubscribes).
  */
 import type { Env } from './http';
 import { BRAND, cleanLine, DARK, DEFAULT_BADGE, escapeHtml, FONT, graphemes, parseSender, type ComposedEmail } from './inviteEmail';
@@ -247,7 +249,10 @@ export async function runDigest(env: Env): Promise<DigestRun> {
           subject: message.subject,
           html: message.html,
           text: message.text,
-          headers: { 'List-Unsubscribe': `<${unsubscribeLink(env.APP_ORIGIN.replace(/\/+$/, ''), item.unsubscribe)}>` },
+          headers: {
+            'List-Unsubscribe': `<${unsubscribeLink(env.APP_ORIGIN.replace(/\/+$/, ''), item.unsubscribe)}>`,
+            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+          },
         });
         sent++;
       } catch (error) {
@@ -265,10 +270,10 @@ export async function runDigest(env: Env): Promise<DigestRun> {
 }
 
 // ---------------------------------------------------------------------------------------------
-// GET /api/digest/unsubscribe?token=
+// GET / POST /api/digest/unsubscribe?token=
 // ---------------------------------------------------------------------------------------------
 
-function page(status: number, title: string, body: string, env: Env): Response {
+function page(status: number, title: string, body: string, env: Env, confirm = false): Response {
   const home = escapeHtml(env.APP_ORIGIN.replace(/\/+$/, ''));
   const html = `<!doctype html>
 <html lang="en">
@@ -283,6 +288,7 @@ main { max-width: 440px; margin: 0 auto; padding: 32px; background: #fff; border
 h1 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
 p { margin: 0 0 16px; color: #3f3f46; }
 a { color: ${BRAND}; font-weight: 600; }
+button { padding: 10px 20px; border: 0; border-radius: 8px; background: ${BRAND}; color: #fff; font: 600 14px/1.2 ${FONT}; cursor: pointer; }
 @media (prefers-color-scheme: dark) {
   body { background: ${DARK.bg}; color: ${DARK.ink}; }
   main { background: ${DARK.card}; border-color: ${DARK.line}; }
@@ -295,7 +301,7 @@ a { color: ${BRAND}; font-weight: 600; }
 <main>
 <h1>${escapeHtml(title)}</h1>
 <p>${escapeHtml(body)}</p>
-<a href="${home}">Go to Orbit</a>
+${confirm ? '<form method="post"><button type="submit">Unsubscribe</button></form>' : `<a href="${home}">Go to Orbit</a>`}
 </main>
 </body>
 </html>`;
@@ -307,7 +313,7 @@ a { color: ${BRAND}; font-weight: 600; }
       'x-content-type-options': 'nosniff',
       // The URL carries the token: never send it on as a Referer.
       'referrer-policy': 'no-referrer',
-      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+      'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
     },
   });
 }
@@ -318,6 +324,9 @@ export async function digestUnsubscribe(request: Request, env: Env): Promise<Res
   const token = new URL(request.url).searchParams.get('token') ?? '';
   const invalid = () => page(400, 'This link doesn’t work', 'The unsubscribe link is incomplete or has been changed. Turn off the digest in Settings > Notifications instead.', env);
   if (!TOKEN.test(token)) return invalid();
+  if (request.method !== 'POST') {
+    return page(200, 'Unsubscribe from the daily digest?', 'You’ll stop getting the daily digest email for this workspace. You can turn it back on in Settings > Notifications.', env, true);
+  }
   let ok: boolean;
   try {
     ok = await rpc<boolean>(env, 'digest_unsubscribe', { p_token: token });

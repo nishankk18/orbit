@@ -284,6 +284,10 @@ npm run test:db     # pgTAP: the permission matrix and every feature's security 
 npm run test:e2e    # Playwright against the local stack
 ```
 
+The full strategy (every test type, what is automated or manual, and the release checklist) is in
+[**docs/TESTING.md**](docs/TESTING.md). Acceptance scripts are in [docs/UAT.md](docs/UAT.md), and
+exploratory charters and a usability test script are in [docs/EXPLORATORY.md](docs/EXPLORATORY.md).
+
 ## ✦ Deploy
 
 Orbit runs on **Supabase** (database, auth, storage, realtime) and **Cloudflare Workers** (the app and `/api`). The step-by-step guide, including the production auth settings you must turn on, is in [**docs/OPERATIONS.md**](docs/OPERATIONS.md).

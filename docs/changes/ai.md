@@ -85,3 +85,21 @@ Edited (small edits):
 - Large spaces are sampled: the 150 most recently changed tasks and 150 events. Custom field changes are left out of the activity lines.
 - Suggested items cannot be edited in the dialog before adding: untick them, then edit the created tasks.
 - Without the Worker running (plain `npm run dev`), the app shows the "not set up" message.
+
+## Review (December)
+
+Checked against the brief; no code changes were needed.
+
+- **Auth / RLS:** every read goes through `selectAsUser` / `rpcAsUser` with the caller's JWT; a task or list the caller cannot see returns 404 before a credit is spent. 503 `not_configured` is returned before auth or any outbound call when `ANTHROPIC_API_KEY` is missing (and on Anthropic 401/403).
+- **Model call:** raw `fetch` (no SDK dependency in the Worker), model `claude-sonnet-5-5` by default, `output_config.effort: low`, `fallbacks: "default"` with the `server-side-fallback-2026-07-01` beta only for the default model, `stop_reason: refusal` → 422, 429/529 → 429. Breakdown uses `output_config.format` json_schema and is re-validated by `validateItems` (502 if nothing usable).
+- **Daily cap:** `use_ai_credit` (200/workspace/UTC day, exact under concurrency) is spent after access checks and before the model call; at the cap the Worker returns 429 with `Retry-After` to midnight UTC.
+- **Prompt-injection hygiene:** all workspace text (and the Plan goal) goes only into the user turn inside `<workspace_data>`; any `<workspace_data` / `</workspace_data` inside the data is neutralised so it cannot close the block; the system prompt says the block is data, never instructions. Output is rendered as a plain text node (`whitespace-pre-wrap`), never as HTML/Markdown; breakdown items become task titles/plain-text descriptions.
+- **UI:** Summarize card (copy, summarize again, dismiss, "Try again" except when not configured), Status report dialog (Regenerate, Copy), Break into subtasks and Plan with AI (all ticked, one Undo for the batch), guests who can only comment see Summarize but not Break down / Plan. Colours are theme tokens only (`text-ink-*`, `bg-subtle`, `border-line`), so light/dark follow the theme; rows use `min-w-0 flex-1` and `flex-wrap`, so the card and dialogs fit at 375px.
+- `e2e/zz-ai-review-shots.spec.ts` did not exist; nothing to delete.
+- A first `supabase test db` run showed `ai.test.sql` failing with `function is(integer, integer, unknown) does not exist` together with other files; it was a concurrent run by another engineer touching pgtap. Re-runs passed.
+
+Test results (December 3):
+- `npx vitest run worker/ai.test.ts`: 16 passed. Whole `worker/` suite: 115 passed.
+- `npx supabase test db`: all 15 files pass (620 tests), `ai.test.sql` 11/11.
+- `PW_NO_WEBSERVER=1 npx playwright test e2e/ai.spec.ts --project=desktop`: 8 passed.
+- `npm run lint`: clean. `npm run typecheck`: clean for AI files (the one error is in `src/features/inbox/Inbox.tsx`, another engineer's work in progress).

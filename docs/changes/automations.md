@@ -46,9 +46,34 @@ Edited (small, surgical)
 ## Known limits
 
 - Automations never trigger other automations (by design, the loop guard). Chains have to be a single automation with several actions.
-- Activity and notifications for changes an automation makes are attributed to the person whose change set it off (comments are signed by the automation). Under the due-date cron job there is no actor.
+- Activity and notifications for task changes an automation makes are attributed to the person whose change set it off. Its comments are not: they have no actor and are marked `automation: true` (see Review). Under the due-date cron job there is no actor.
 - Conditions are a simple field/op/value list, not the view filter JSON (that engine is TypeScript; reimplementing it in SQL wasn't worth it for an MVP).
 - "Due date arrives" means the stored instant has passed: midnight UTC for all-day dates. Tasks already overdue more than a day before the automation was created are skipped.
 - Status choices offered in the builder are the node's own workflow; on a space with lists that have custom statuses, `set_status` maps by name/category (`resolve_status`).
 - The panel refreshes run counts every 30 seconds while open; there's no realtime channel for automation rows.
 - "Add tag" offers the scope's space tags only.
+
+## Review (December)
+
+Found
+- Deleting an automation turned every comment it had posted into "Deleted user": `comments.automation_id` was a foreign key `on delete set null`, so the comment lost both its author (always null) and its marker.
+- An automation's comment was attributed to whoever set it off: `private.comments_events_insert` used `coalesce(actor_id(), created_by)`, so watchers got "Alex commented on…" for text Alex never wrote, and Alex (excluded as the actor) never heard about it.
+- Run history listed tasks as `#123` instead of the workspace's `ACM-123` refs used everywhere else.
+- Checked and fine: every trigger and action, conditions, scope through folders, the loop guard (`orbit.automation`, self and between two automations, subtasks it creates), failure isolation (subtransaction + log), the 100-run log cap, RLS (only full access, level 4, creates/edits/switches off/deletes; editors read; guests and outsiders see nothing; run counts and log are server-only; nobody can post as an automation, `automation_id` has no client grant). Panel: light, dark and 375px screenshots look right; native selects, a labelled switch and labelled icon buttons, so it works by keyboard.
+
+Fixed
+- `supabase/migrations/20261203130100_automation_comments.sql`: drops `comments_automation_id_fkey` (the column stays as a plain marker, so comments stay signed "Orbit automation" after the automation is deleted) and redefines `private.comments_events_insert`: when `automation_id` is set the event's actor is null and `changes` carries `"automation": true` (copied into notification `data.changes` by the fan-out).
+- Inbox: `isAutomation()` in `src/features/inbox/model.ts`; such rows read "Orbit automation commented on …" with a Zap avatar (`Inbox.tsx`). The task activity feed already shows comments as threads signed "Orbit automation" (their `commented` events are not listed separately).
+- Run history shows `PREFIX-123`.
+- `src/lib/database.types.ts` regenerated (the FK relationship is gone).
+
+Tests
+- pgTAP `automations.test.sql`: 54/54 (5 new: comment event has no actor and is marked; a watcher's notification has no actor and is marked; the person who set it off is notified too; deleting the automation keeps the comment signed; a person's comment keeps its actor). Whole suite: 15 files, 626/626 pass.
+- Vitest `src/features/inbox` + `src/features/automations`: 26/26 (new case: "Orbit automation commented on …").
+- Playwright `e2e/automations.spec.ts` (desktop): 1/1. Now also checks Sam's inbox (All) shows "Orbit automation commented on" and that after deleting the automation in the panel the comment is still "Comment by Orbit automation".
+- `npm run typecheck`, `npm run lint`: clean.
+
+Still open (not changed)
+- Task changes an automation makes (status, assignee, …) are still attributed to the person who set it off; only comments carry the automation marker.
+- The email digest only lists mentions and assignments, so automation comments never appear there; nothing to change.
+- `move_to_list` checks the author can edit the target list when the rule is saved, not when it runs.

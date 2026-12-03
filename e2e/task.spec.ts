@@ -881,8 +881,9 @@ test('attachments: the stored file backs the thumbnail, preview and download', a
   const folder = (await attachmentRows(id))[0]!.storage_path.split('/').slice(0, 2).join('/');
   await expect.poll(async () => (await db().storage.from('attachments').list(folder)).data?.length ?? 0).toBe(2);
 
+  // Thumbnails load only once their tile scrolls into view, and the section sits below the fold.
+  await section.getByRole('button', { name: 'Preview diagram.png' }).scrollIntoViewIfNeeded();
   const thumb = section.getByRole('button', { name: 'Preview diagram.png' }).locator('img');
-  await thumb.scrollIntoViewIfNeeded();
   await expect.poll(async () => thumb.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth), { timeout: 10_000 }).toBeGreaterThan(0);
 
   await section.getByRole('button', { name: 'Preview diagram.png' }).click();

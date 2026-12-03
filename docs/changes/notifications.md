@@ -57,5 +57,26 @@ Edited (small, surgical):
 - Mute toggles write the whole array from the cached prefs; two tabs toggling at the same instant can drop one change.
 - "Mark task done" registers Undo only when the task is already in the client cache (otherwise a plain toast); it is shown whenever the cached state is unknown, even if the task is already done.
 - Notifications inserted directly by other features (approvals, forms) do not go through preferences.
-- Digest: people are marked done for the day when their batch is fetched, so a send failure (or a stop on a quota/sender error) skips that day for them. Hourly cron with an 8:00-8:59 local window: up to 2,000 people per run. A strict link scanner that follows the GET unsubscribe link would unsubscribe the person (HEAD probes are ignored).
+- Digest: people are marked done for the day when their batch is fetched, so a send failure (or a stop on a quota/sender error) skips that day for them. Hourly cron with an 8:00-8:59 local window: up to 2,000 people per run. (Fixed in the December review: the link now asks to confirm; see below.)
 - The due-soon job scans tasks due in a 3-day window every 15 minutes without a dedicated index; fine at today's scale, add `(due_at) where deleted_at is null` if it shows up in pg_stat_statements.
+
+## Review (December)
+
+Checked: the fan-out with preferences (`wants_notification` in `events_notify`, `notify_due_soon`, and the form notification in `forms_review`), that no later migration replaced `event_recipients`/`events_notify` and dropped the filter, the `notification_prefs` RLS and column grants, the anon-callable digest RPCs, the Worker digest and unsubscribe route, Settings > Notifications, the mute menu items and the Inbox tabs and quick actions. Deleted workspaces are safe: their members are detached, so neither the digest nor reminders reach them.
+
+Found and fixed:
+- **Link scanners could unsubscribe people.** `GET /api/digest/unsubscribe` turned the digest off, and mail security scanners (Safe Links and the like) open every link with GET. GET now shows a "Unsubscribe from the daily digest?" page with one button that POSTs to the same URL; POST does the unsubscribe. Emails also carry `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058, on Cloudflare's header allowlist), so Gmail/Yahoo's own unsubscribe button works without a visit. `worker/index.ts` routes may now list `'GET, POST'`; CSP `form-action` is `'self'`.
+- **Key and token comparisons** (`digest_batch`'s key check, `digest_unsubscribe`'s token check) were plain text `=`. Both now compare SHA-256 digests (`private.digest_key_ok`), so response timing says nothing about how much of a guess was right. Without the key `digest_batch` raises before reading anything; anon cannot read `private.digest_key` or call `private.digest_token`.
+- **The digest could email titles of deleted tasks or tasks the person can no longer see** in its Mentions and Newly assigned sections (they read straight from notifications). Both now require the task to be live and visible to the recipient, like the due sections already did.
+- **"Mentions in the digest" did nothing while the digest was off** (the switch showed off, a click saved a hidden value). Turning it on now turns the digest on as well.
+
+Migration: `supabase/migrations/20261203130200_notifications_review.sql` (adds `private.digest_key_ok`, replaces `public.digest_batch` and `public.digest_unsubscribe`; grants carry over). No public schema change, so `database.types.ts` is unchanged.
+
+Not changed (still known limits above): mute toggles write the whole array; muted tasks in Settings are listed as a count, not by name; digest people are marked done before sending.
+
+Test results:
+- pgTAP `notifications.test.sql`: 41/41 (6 new: missing key refused, anon cannot read the key or sign tokens, newly assigned listed, deleted task left out, token re-signed for another person refused). Whole suite: 15 files, 626 tests, PASS (`security.test.sql` passes again).
+- Vitest `worker/`: 7 files, 116 tests pass (digest: GET only confirms and never calls the database, POST unsubscribes, bad tokens refused on both, `List-Unsubscribe-Post` header). `src/features/inbox`: pass.
+- Playwright desktop `e2e/notifications.spec.ts` + `e2e/home-inbox.spec.ts`: notifications 5/5 and Inbox 10/10 pass (23/23 on the first full run). In the last full run 22/23: the Home test "sections hold my tasks by due date, and the at-a-glance card agrees" fails after another engineer's in-progress edit to `src/features/home/SummaryCard.tsx` (15:08, not notifications code); earlier one-off Inbox failures came while `Inbox.tsx`/`model.ts` were being edited by someone else and pass when re-run (the Settings test now also covers the mentions switch turning the digest back on).
+- `npm run typecheck`, `npm run lint`: clean.
+

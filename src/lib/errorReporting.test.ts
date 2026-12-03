@@ -33,6 +33,19 @@ describe('scrub', () => {
     expect(scrubPath('/w/acme/t/12345')).toBe('/w/acme/t/:id');
     expect(scrubPath('/u/sam@example.com')).toBe('/u/:id');
   });
+
+  // Regression: rules that could start mid-token took quadratic time (seconds on a 64 KB message).
+  it('scrubs 64 KB of hostile input in linear time', () => {
+    const n = 64 * 1024;
+    const hostile = ['a', 'a@', 'eyJ-', 'eyJa.b-', 'bearer ', 'http://', 'https://a?', '1-', 'a@b.', 'a.'].map((unit) =>
+      unit.repeat(Math.ceil(n / unit.length)).slice(0, n),
+    );
+    for (const text of hostile) {
+      const start = performance.now();
+      scrubText(text, 500);
+      expect(performance.now() - start, JSON.stringify(text.slice(0, 12))).toBeLessThan(50);
+    }
+  });
 });
 
 describe('reportError', () => {

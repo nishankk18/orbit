@@ -19,7 +19,7 @@ export type { Env } from './http';
 
 type Handler = (request: Request, env: Env) => Promise<Response>;
 
-const routes: Record<string, { method: 'GET' | 'POST'; handle: Handler }> = {
+const routes: Record<string, { method: 'GET' | 'POST' | 'GET, POST'; handle: Handler }> = {
   '/api/health': {
     method: 'GET',
     handle: async (_request, env) =>
@@ -41,7 +41,8 @@ const routes: Record<string, { method: 'GET' | 'POST'; handle: Handler }> = {
   '/api/billing/checkout': { method: 'POST', handle: async (request, env) => json(await billingCheckout(request, env)) },
   '/api/billing/portal': { method: 'POST', handle: async (request, env) => json(await billingPortal(request, env)) },
   '/api/billing/webhook': { method: 'POST', handle: async (request, env) => json(await billingWebhook(request, env)) },
-  '/api/digest/unsubscribe': { method: 'GET', handle: digestUnsubscribe },
+  // GET shows a confirm button (link scanners only GET); POST unsubscribes, also as RFC 8058 one-click.
+  '/api/digest/unsubscribe': { method: 'GET, POST', handle: digestUnsubscribe },
 };
 
 export default {
@@ -53,7 +54,8 @@ export default {
     if (!route) return errorResponse(new ApiFailure(404, 'not_found', 'Not found.'));
     // Same origin, so no CORS; a stray preflight still gets a harmless answer.
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { Allow: `${route.method}, OPTIONS` } });
-    if (request.method !== route.method && !(route.method === 'GET' && request.method === 'HEAD')) {
+    const methods = route.method.split(', ');
+    if (!methods.includes(request.method) && !(methods.includes('GET') && request.method === 'HEAD')) {
       const response = errorResponse(new ApiFailure(405, 'bad_request', `Use ${route.method} for this endpoint.`));
       response.headers.set('Allow', `${route.method}, OPTIONS`);
       return response;

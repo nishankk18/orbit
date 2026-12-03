@@ -17,13 +17,15 @@ export function Avatar({ person, size = 'md', ring, className, tooltip = true }:
   const body = person?.avatar_url ? (
     <img src={person.avatar_url} alt={name} className={cn('shrink-0 rounded-full object-cover', SIZES[size], ring && 'ring-2 ring-panel', className)} />
   ) : (
+    // An image of the person, named by their full name. The initials are drawn as CSS content, not
+    // DOM text, so a control showing an avatar is not "labelled" by the two letters (WCAG 2.5.3).
     <span
-      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold select-none', SIZES[size], ring && 'ring-2 ring-panel', className)}
-      style={{ background: person?.color ?? '#94a3b8', color: inkOn(person?.color ?? '#94a3b8') }}
+      role="img"
       aria-label={name}
-    >
-      {initials(name)}
-    </span>
+      data-initials={initials(name)}
+      className={cn('inline-flex shrink-0 items-center justify-center rounded-full font-semibold select-none before:content-[attr(data-initials)]', SIZES[size], ring && 'ring-2 ring-panel', className)}
+      style={{ background: person?.color ?? '#94a3b8', color: inkOn(person?.color ?? '#94a3b8') }}
+    />
   );
   return tooltip ? <Tooltip content={name}>{body}</Tooltip> : body;
 }

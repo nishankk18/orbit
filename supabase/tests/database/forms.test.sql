@@ -5,7 +5,7 @@
 --   Tree: S ─ L1     S2 (field FX lives here, out of L1's reach)
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(45);
+select plan(52);
 
 create schema formt;
 grant usage on schema formt to authenticated, anon;
@@ -222,6 +222,28 @@ select public.submit_form(formt.token('FORM'), jsonb_build_object('values', json
 select formt.su();
 select is((select count(*)::int from public.tasks where title = 'Quiet ask'), 1, 'with form notifications off the response is still saved');
 select is((select count(*)::int from public.notifications where task_id = (select id from public.tasks where title = 'Quiet ask')), 0, '... but nobody is notified');
+
+-- ---------------------------------------------------------------------------------------------
+-- 7. A deleted workspace's links stop working (20261203130000_forms_live_workspace.sql)
+-- ---------------------------------------------------------------------------------------------
+
+select formt.su();
+create table formt.share (token text);
+grant select, insert on formt.share to authenticated, anon;
+select formt.login('own');
+insert into formt.share select public.create_share_link(formt.id('L1')) ->> 'token';
+select formt.anon();
+select isnt(public.public_form(formt.token('FORM')), null, 'before deletion the form opens');
+select is(public.public_share((select token from formt.share)) ->> 'status', 'ok', '... and so does the share link');
+
+select formt.login('own');
+select lives_ok($$ select public.delete_workspace(formt.id('ws'), 'Form Co') $$, 'the owner deletes the workspace');
+select formt.anon();
+select is(public.public_form(formt.token('FORM')), null, 'a deleted workspace''s form shows nothing (no name or logo)');
+select throws_ok(format($$ select public.submit_form(%L, '{"values": {"title": "After deletion"}}') $$, formt.token('FORM')), 'P0002', null, '... and takes no responses');
+select is(public.public_share((select token from formt.share)) ->> 'status', 'inactive', '... and its share link is inactive');
+select formt.su();
+select is((select count(*)::int from public.tasks where title = 'After deletion'), 0, 'no task was written into the deleted workspace');
 
 select formt.su();
 select * from finish();
