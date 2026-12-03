@@ -1,7 +1,8 @@
 /**
  * Automations end to end: start from a template in a list's menu, fill in its blank, see it run
  * when a task moves to review (assignee and a comment signed "Orbit automation"), read its run
- * history, switch it off, and check a member sees it without being able to change it.
+ * history, switch it off, check a member sees it without being able to change it (and hears about
+ * the comment from the automation), then delete it and check its comment stays signed.
  */
 import type { Page } from '@playwright/test';
 
@@ -80,5 +81,19 @@ test('build an automation from a template, watch it run, and switch it off', asy
   await expect(samDialog.getByRole('switch')).toHaveCount(0);
   await expect(samDialog.getByRole('button', { name: 'Edit' })).toHaveCount(0);
   await expect(samDialog.getByText('Start from a template')).toHaveCount(0);
+
+  // Sam watches the task now (the automation assigned them): the comment reaches their inbox from
+  // the automation, not from whoever moved the task.
+  await sam.goto(`/w/${scratch.slug}/inbox`);
+  await sam.getByRole('tab', { name: 'All' }).click();
+  await expect(sam.locator('#inbox-panel [role="listitem"]').filter({ hasText: 'Homepage copy' }).filter({ hasText: 'Orbit automation commented on' })).toBeVisible();
   await sam.context().close();
+
+  // Deleting the automation keeps its comment signed by it (not "Deleted user").
+  await row.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete automation' }).click();
+  await expect(dialog.getByText('No automations yet')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.goto(`${listUrl(scratch)}?task=${taskId}`);
+  await expect(page.getByRole('article', { name: 'Comment by Orbit automation' })).toContainText('Ready for review.');
 });

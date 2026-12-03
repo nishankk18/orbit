@@ -157,7 +157,7 @@ describe('WorkloadView', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Casey Guest, Thu, Oct 8' });
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reassign Guest notes' }));
     const options = await screen.findAllByRole('option');
-    expect(options.map((o) => o.textContent)).toEqual(['ARAlex Rivera (you)', 'JPJordan Park', 'SLSam Lee']);
+    expect(options.map((o) => o.textContent)).toEqual(['Alex Rivera (you)', 'Jordan Park', 'Sam Lee']);
     fireEvent.click(options[2]!);
     expect(mocks.updateTasks).toHaveBeenCalledWith(['e'], { assignee_ids_add: ['u-sam'], assignee_ids_remove: ['u-casey'] }, { undo: 'Reassigned to Sam Lee' });
   });
@@ -212,7 +212,7 @@ describe('WorkloadView', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Reassign Write spec' }));
     // Guests have no row here, so work is never handed to them.
     const options = await screen.findAllByRole('option');
-    expect(options.map((o) => o.textContent)).toEqual(['ARAlex Rivera (you)', 'JPJordan Park', 'SLSam Lee']);
+    expect(options.map((o) => o.textContent)).toEqual(['Alex Rivera (you)', 'Jordan Park', 'Sam Lee']);
     fireEvent.click(options[1]!);
     expect(mocks.updateTasks).toHaveBeenCalledWith(['a'], { assignee_ids_add: ['u-jordan'], assignee_ids_remove: ['u-sam'] }, { undo: 'Reassigned to Jordan Park' });
 

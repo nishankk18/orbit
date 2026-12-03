@@ -366,12 +366,6 @@ isOneToOne: false
                   }
                   Relationships: [
                     {
-      foreignKeyName: "comments_automation_id_fkey"
-      columns: ["automation_id"]
-isOneToOne: false
-      referencedRelation: "automations"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "comments_list_id_fkey"
       columns: ["list_id"]
 isOneToOne: false

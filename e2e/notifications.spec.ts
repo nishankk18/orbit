@@ -79,6 +79,11 @@ test('Settings > Notifications turns types and the digest on and off', async ({ 
     await expect(sam.getByRole('switch', { name: 'Status changes' })).toHaveAttribute('aria-checked', 'true');
     await expect(sam.getByRole('switch', { name: 'Daily digest' })).toHaveAttribute('aria-checked', 'false');
     await expect(sam.getByText('Nothing is muted.')).toBeVisible();
+
+    // Asking for mentions in the digest while it is off turns the digest back on.
+    await sam.getByRole('switch', { name: 'Mentions in the digest' }).click();
+    await expect(sam.getByRole('switch', { name: 'Daily digest' })).toHaveAttribute('aria-checked', 'true');
+    await expect.poll(async () => (await prefs(scratch))?.digest).toBe(true);
   } finally {
     await resetPrefs(scratch);
     await sam.context().close();

@@ -261,7 +261,7 @@ test.describe('Home', () => {
 
     // The agenda strip lists what is due on the picked day.
     const glance = page.getByRole('region', { name: 'At a glance' });
-    const strip = glance.getByRole('button', { pressed: false }).filter({ hasText: /^\w{3}\d+$/ });
+    const strip = glance.getByRole('button', { pressed: false }).filter({ hasText: /^\w{3} \d+$/ });
     await expect(strip).toHaveCount(6);
     await strip.nth(2).click(); // three days from today
     await expect(glance.getByRole('button', { name: titles.soon })).toBeVisible();

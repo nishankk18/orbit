@@ -46,3 +46,19 @@ Edited (small, surgical)
 - No "regenerate link"; turning a form off or deleting it is the way to kill a leaked link.
 - Forms are not broadcast over Realtime; the dialog refetches after its own writes.
 - The migration was applied to the shared local DB by another engineer's `migration up` before my last edits, so I re-ran the changed function definitions with `create or replace` locally; a fresh `db reset` applies the file as is.
+
+## Review (December)
+
+Found
+- **Security: a deleted workspace's forms kept working.** `delete_workspace` and account deletion call `private.retire_workspace`, which removes every member and parks the workspace in `workspace_deletions` until the 30-day purge. `public_form`/`submit_form` (granted to anon) only checked `enabled` and the list, so anyone with the link still saw the workspace name and logo and could write tasks into a workspace nobody could see.
+- `public_share` does not have this hole: it requires the link's creator to still read the item (`private.user_node_perm`, which joins `workspace_members`), and a retired workspace has no members. Now covered by a test.
+- Guest lockout (`20261117100850_forms_review.sql`) verified: the RLS policies require `my_staff_workspace_ids()`, the pgTAP tests cover a guest with edit access, and the UI hides "Forms…" from guests.
+- Builder, `/f/:token`, validation and abuse limits re-read; no further issues. Soft-deleting a space or folder marks its lists deleted too, so the `l.deleted_at is null` check covers ancestors.
+
+Fixed
+- `supabase/migrations/20261203130000_forms_live_workspace.sql`: `public_form` and `submit_form` (`create or replace`, same signatures, so grants stay) treat a workspace in `workspace_deletions` like a turned-off form: no data, and "This form is not accepting responses." (P0002).
+
+Tests
+- pgTAP `forms.test.sql`: 52/52 (7 new: before deletion the form and share link work; after `delete_workspace` the form returns null, `submit_form` raises P0002, no task is written, and the share link reports `inactive`). Full `supabase test db`: 15 files, 615 tests, all pass.
+- Playwright `e2e/forms.spec.ts --project=desktop`: 3/3 (new: a guest with edit access on the list sees "Sharing & permissions…" but no "Forms…" in the list menu).
+- Vitest `src/features/forms`: 5/5. typecheck and lint clean.

@@ -60,3 +60,31 @@ Worker secrets/vars: `SUPABASE_SERVICE_ROLE_KEY` (account deletion, webhook), `P
 - The export is built in one RPC call; a very large workspace could hit the statement timeout and would need a paged or background export.
 - Restoring a deleted workspace is a support task (re-insert the `workspace_deletions.members` snapshot with the service role); there is no UI for it.
 - A reset link must be opened in the browser that requested it (PKCE).
+
+## Review (December)
+
+What was checked: forgot/reset and change password, account deletion (Worker + `prepare_account_deletion`), transfer ownership, soft delete + purge, export, Polar checkout/portal/webhook, seat limits and the invite dialog copy. Security focus: who can call each RPC/route, webhook verification, workspace-id IDOR, what the export and a deleted workspace still expose.
+
+Found and fixed
+- **Deleting an account failed for anyone who had ever created a task, comment, node or custom field** (in practice: every real user). Their `created_by` is `on delete set null`, but each table's BEFORE UPDATE trigger pins `created_by := old.created_by`, which silently undid the SET NULL; the FK check then rejected the auth delete. The Worker had already run `prepare_account_deletion`, so the person was left half deleted (workspaces retired, unassigned, account still there). The e2e test mocks `/api` and pgTAP never deleted the auth user, so nothing caught it. Fix: `20261203130600_account_deletion_authors.sql` adds a `zz_release_deleted_author` BEFORE UPDATE trigger (runs after the pinning ones) on tasks, comments, nodes and custom_fields that clears `created_by` only when that user no longer exists. Verified on the local data: deleting every demo user now succeeds (rolled back).
+- **A second checkout could start a second subscription** (stale tab or another admin while the plan is already paid), billing the workspace twice. `/api/billing/checkout` now answers 409 "already has a paid plan, use Manage billing" while the subscription is active, trialing or past due.
+- Webhook: the workspace now comes from the Polar customer's `external_id` first (set only by our own checkout call), with checkout metadata as the fallback, instead of the other way round.
+
+Checked and fine
+- Every workspace-scoped RPC/route checks the caller's role in that workspace (`transfer_ownership`/`delete_workspace` owner, `export_workspace` owner/admin, checkout/portal owner/admin via RLS as the user; the portal's Polar customer id comes from the RLS-filtered `subscriptions` row). `billing_apply_subscription` is service-role only.
+- Webhook: Standard Webhooks HMAC over `id.timestamp.body`, verified before parsing, 5 minute window, constant-time verify; out-of-order and stale-subscription events are ignored in SQL.
+- Export: owners/admins only, and admins already see everything (node perm 4); private views and deleted comments are left out; no tokens or hashes are included.
+- A deleted workspace: share links go inactive (their creator has no permission any more), invites are deleted, digests and due-soon notifications join `workspace_members`. Public forms are another engineer's fix (security-forms).
+- Seat triggers cover create invite, accept, guest promotion and accepting a member invite as an existing guest; there is no other path that updates an invite's role.
+
+Known limits (not changed)
+- `secure_password_change = false` (Supabase default): a signed-in session can change the password without the current one, and account deletion needs only the session plus the typed email. Turning it on needs a reauthentication (emailed nonce) step in the Password panel.
+- Two simultaneous member invites on Free can both pass the seat check (no lock); the overshoot is at most the number of concurrent requests.
+- Recurrences and scheduled automations keep creating tasks inside a deleted workspace until the purge (nobody can see them; the purge removes them).
+- A deleted user's time entries are removed with the account (`time_entries.user_id` cascades), so the team's tracked totals drop.
+
+Tests
+- pgTAP `account_billing.test.sql`: 50/50 (new: solo also writes a task, comment and time entry; after `prepare_account_deletion` the auth user is deleted as Auth would, and the task and comment stay authorless). `npx supabase test db`: 15 files, 630 tests, PASS.
+- Vitest `worker/account.test.ts` + `worker/billing.test.ts`: 21/21 (new: second checkout refused with 409 and no Polar call).
+- Playwright `e2e/account-billing.spec.ts` (desktop): 9/9. The forgot-password test failed once in three full runs against the shared local stack (Mailpit/Auth mail shared by other sessions) and passed 4/4 on repeat.
+- `npm run typecheck`, `npm run lint`: clean.

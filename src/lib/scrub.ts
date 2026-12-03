@@ -12,7 +12,7 @@ const RULES: [RegExp, string][] = [
   // non-matching text costs quadratic time (seconds for a 32 KB message).
   [/(?<![^\s@'"()<>:,;])[^\s@'"()<>:,;]+@[^\s@'"()<>:,;]+\.[a-z]{2,}/gi, '[email]'],
   [/\bbearer\s+[\w.~+/-]+=*/gi, 'Bearer [token]'],
-  [/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[token]'],
+  [/(?<![\w-])eyJ[\w-]+\.[\w-]+\.[\w-]+/g, '[token]'],
   [/(?<![\w-])(?=[\w-]*\d)[\w-]{24,}(?![\w-])/g, '[id]'],
 ];
 

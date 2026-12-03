@@ -80,7 +80,9 @@
         "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_REPLACE_WITH_STAGING_KEY",
         "APP_ORIGIN": "https://staging.YOUR-DOMAIN.com",
         "EMAIL_FROM": "Orbit <invites@YOUR-DOMAIN.com>",
-        "AI_MODEL": "claude-sonnet-5-5"
+        "AI_MODEL": "claude-sonnet-5-5",
+        // Staging bills against the Polar sandbox; add POLAR_PRODUCT_PRO/BUSINESS (sandbox ids) here.
+        "POLAR_SERVER": "sandbox"
       },
       "send_email": [{ "name": "EMAIL" }],
       "ratelimits": [
@@ -95,7 +97,9 @@
         "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_REPLACE_WITH_PRODUCTION_KEY",
         "APP_ORIGIN": "https://app.YOUR-DOMAIN.com",
         "EMAIL_FROM": "Orbit <invites@YOUR-DOMAIN.com>",
-        "AI_MODEL": "claude-sonnet-5-5"
+        "AI_MODEL": "claude-sonnet-5-5",
+        // Live Polar API; add POLAR_PRODUCT_PRO/BUSINESS (live product ids) here.
+        "POLAR_SERVER": "production"
       },
       "send_email": [{ "name": "EMAIL" }],
       "ratelimits": [

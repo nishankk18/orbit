@@ -6,7 +6,7 @@
 --   new1, new2 people being invited
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(46);
+select plan(50);
 
 create schema acct;
 grant usage on schema acct to authenticated, service_role;
@@ -79,6 +79,10 @@ select k, (c.j ->> v)::uuid from (select public.create_workspace('Solo Co') as j
 insert into public.workspace_members (workspace_id, user_id, role) values (acct.id('ws'), acct.id('solo'), 'member');
 update public.tasks set assignee_ids = array[acct.id('solo'), acct.id('mem')], watcher_ids = array[acct.id('solo')] where id = acct.id('T');
 insert into public.views (workspace_id, scope, type, name, owner_id) values (acct.id('ws'), 'everything', 'list', 'Acct solo shared', acct.id('solo'));
+-- ...and wrote a task, a comment and a tracked time entry there (authorship that must survive the account).
+with t as (insert into public.tasks (list_id, title) values (acct.id('L'), 'Acct solo task') returning id) insert into acct.ids select 'T2', id from t;
+insert into public.comments (task_id, body, body_text) values (acct.id('T2'), '{"type": "doc"}', 'solo was here');
+insert into public.time_entries (task_id, user_id, started_at, ended_at) values (acct.id('T2'), acct.id('solo'), now() - interval '1 hour', now());
 
 -- ---------------------------------------------------------------------------------------------
 -- Plans, entitlements, subscriptions
@@ -152,7 +156,7 @@ select acct.login('mem');
 select throws_ok($$ select public.export_workspace(acct.id('ws')) $$, '42501', null, 'members cannot export');
 
 select acct.login('own');
-select is((select jsonb_array_length(e -> 'tasks') from (select public.export_workspace(acct.id('ws')) e) x), 1, 'the export has the tasks');
+select is((select jsonb_array_length(e -> 'tasks') from (select public.export_workspace(acct.id('ws')) e) x), 2, 'the export has the tasks');
 select ok((select (e -> 'members') @> jsonb_build_array(jsonb_build_object('email', 'acct-gst@orbit.test', 'role', 'guest')) from (select public.export_workspace(acct.id('ws')) e) x), 'the export has members with their roles');
 select throws_ok($$ select public.transfer_ownership(acct.id('ws'), acct.id('gst')) $$, '22023', null, 'guests cannot become owners');
 select lives_ok($$ select public.transfer_ownership(acct.id('ws'), acct.id('adm')) $$, 'the owner hands over');
@@ -181,6 +185,13 @@ select is((select owner_id from public.views where name = 'Acct solo shared'), n
 select is((select count(*)::integer from public.workspaces where id = acct.id('ws2')), 0, 'and their own workspace is gone for them');
 reset role;
 select is((select count(*)::integer from public.workspace_deletions where workspace_id = acct.id('ws2')), 1, 'it waits for the purge');
+-- The Worker then deletes the auth user (as Auth's admin, so with no user claims). Triggers pin
+-- created_by, which used to undo the SET NULL and fail the delete.
+select set_config('request.jwt.claims', '', true);
+select lives_ok($$ delete from auth.users where id = acct.id('solo') $$, 'the auth user can then be deleted');
+select is((select created_by from public.tasks where id = acct.id('T2')), null, 'their task stays, with no author');
+select is((select created_by from public.comments where task_id = acct.id('T2')), null, 'so does their comment');
+select is((select count(*)::integer from public.workspace_members where user_id = acct.id('solo')), 0, 'and their memberships are gone');
 
 -- ---------------------------------------------------------------------------------------------
 -- Delete and purge
@@ -191,7 +202,7 @@ select lives_ok($$ select public.delete_workspace(acct.id('ws'), ' Acct Co ') $$
 select acct.login('mem');
 select is((select count(*)::integer from public.tasks where workspace_id = acct.id('ws')), 0, 'members no longer see anything in it');
 reset role;
-select is((select jsonb_array_length(members) from public.workspace_deletions where workspace_id = acct.id('ws')), 6, 'the members are kept for a restore');
+select is((select jsonb_array_length(members) from public.workspace_deletions where workspace_id = acct.id('ws')), 5, 'the members are kept for a restore (solo''s account is gone)');
 update public.workspace_deletions set purge_after = now() - interval '1 day' where workspace_id = acct.id('ws');
 select is(private.purge_deleted_workspaces(), 1, 'the purge removes workspaces past their date');
 select is((select count(*)::integer from public.tasks where workspace_id = acct.id('ws')), 0, 'with everything in them');

@@ -65,7 +65,8 @@ export function NotificationsSection() {
           <Switch label="Daily digest" checked={p.digest} onChange={(on) => void savePrefs(ws, { digest: on })} />
         </Row>
         <Row label="Mentions in the digest" hint="Unread @mentions and comments assigned to you.">
-          <Switch label="Mentions in the digest" checked={p.digest && p.email_mentions} onChange={(on) => void savePrefs(ws, { email_mentions: on })} />
+          {/* Shown off while the digest is off, so turning it on turns the digest on too. */}
+          <Switch label="Mentions in the digest" checked={p.digest && p.email_mentions} onChange={(on) => void savePrefs(ws, on ? { digest: true, email_mentions: true } : { email_mentions: false })} />
         </Row>
         <p className="border-t border-line px-4 py-2.5 text-xs text-ink-3">
           Change your time zone in{' '}

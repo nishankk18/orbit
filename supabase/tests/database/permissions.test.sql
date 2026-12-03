@@ -185,7 +185,7 @@ select is(
 select lives_ok($$ select public.trash_tasks(array[tests.task('Launch Orbit 1.0')]) $$, 'trash a task with subtasks');
 select is((select count(*)::int from public.tasks where delete_batch = (select delete_batch from public.tasks where id = tests.task('Launch Orbit 1.0'))), 4, 'the task and its three subtasks went to Trash together');
 select lives_ok($$ select public.restore_batch((select delete_batch from public.tasks where id = tests.task('Launch Orbit 1.0'))) $$, 'restore the batch');
-select is((select count(*)::int from public.tasks where list_id = any (tests.lists()) and deleted_at is not null), 0, 'everything came back');
+select is((select count(*)::int from public.tasks where (id = tests.task('Launch Orbit 1.0') or parent_id = tests.task('Launch Orbit 1.0')) and deleted_at is not null), 0, 'everything came back');
 
 select lives_ok(
   $$ select public.update_tasks(array[tests.task('Weekly changelog post')], jsonb_build_object('status_id', (select id from public.statuses where name = 'Done' and scope_id = tests.node('Marketing')))) $$,

@@ -55,3 +55,12 @@ Edited (small, surgical)
 - A timesheet loads at most 5,000 entries per range and shows a notice when it hits that cap.
 - Time on a running timer is not added to `time_tracked_min` until it stops. The panel and timesheet add the live elapsed time themselves.
 - No demo time entries in `seed.sql`.
+
+## Review (December)
+
+- Re-ran `e2e/time-tracking.spec.ts` after the last review fixes (`20261117100050_time_tracking_review.sql`, applied locally; the TimerPill changes): 3/3 pass on desktop.
+- Checked at 375px in dark mode with a throwaway spec (deleted afterwards): starting a timer in the panel, the red dot on the sidebar button, the pill in the phone drawer, stopping from the pill, and no horizontal overflow. As a view-only guest (Casey), the Time section lists entries but has no Start timer or Add time. All looked right; nothing to fix.
+- Local DB clean-up: no running timers were left. One leftover entry from an earlier session (note starting with `<b>xss?</b>`, on "Product Hunt launch") was deleted; nothing else was touched.
+- pgTAP: all 15 files, 620 tests pass (time_tracking included). Vitest `src/features/time` passes (part of 102 across command, bulk, portal, time, shell).
+- Re-check (second pass, same day): typecheck and oxlint clean; Vitest command/bulk/portal/time/shell 102/102; pgTAP 629/630 (the one failure is `permissions.test.sql` #39 "everything came back", outside this area). Playwright could not be re-run: the shared dev server on 5173 was down (connection refused) and this pass does not start servers, so the e2e counts above are from the first pass.
+- Local DB re-checked: 0 running timers, 0 entries with a note starting `<b>xss?</b>`.

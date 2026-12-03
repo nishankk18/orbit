@@ -96,8 +96,11 @@ test.describe('sign in', () => {
     page.on('pageerror', (e) => errors.push(e.message));
     for (const evil of ['//evil.com', '/\\evil.com', '/%5Cevil.com', 'https://evil.com', '/\t/evil.com', 'javascript:alert(1)']) {
       await page.goto(`/signin?next=${encodeURIComponent(evil)}`);
-      await page.waitForURL(/\/w\/[^/]+\/home/);
+      // Most land on home via "/"; "/%5Cevil.com" is a harmless same-site path that shows the 404 page.
+      await page.waitForURL((url) => url.pathname !== '/signin' && url.pathname !== '/');
       expect(new URL(page.url()).host, `next=${evil}`).toBe('127.0.0.1:5173');
+      if (evil !== '/%5Cevil.com') await page.waitForURL(/\/w\/[^/]+\/home/);
+      else await expect(page.getByText('Page not found')).toBeVisible();
     }
     // A same-site path is honoured.
     await page.goto(`/signin?next=${encodeURIComponent('/w/acme-inc/trash')}`);

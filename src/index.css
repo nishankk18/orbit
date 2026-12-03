@@ -27,9 +27,10 @@
   --accent-ink: #3f3fb4;
   --danger: #ce2c31;
   --danger-soft: #fdeeee;
-  --warn: #e08700;
+  /* warn and ok are text colours too (chips, "Due today"): darkened to keep 4.5:1 on white, -soft and muted. */
+  --warn: #9a5b00;
   --warn-soft: #fff4e0;
-  --ok: #2f9e66;
+  --ok: #1f7a4c;
   --ok-soft: #e7f6ee;
   --overlay: rgba(17, 17, 22, 0.32);
   --shadow-color: 220 3% 15%;

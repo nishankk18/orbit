@@ -4,7 +4,7 @@ No product features. Everything needed to ship, watch and recover Orbit.
 
 ## What it does
 
-- **CI** (`.github/workflows/ci.yml`): job `checks` runs typecheck, lint, unit tests and a production build. Job `e2e` starts Supabase with `supabase/setup-cli`, runs `supabase db reset`, `npm run test:db` and the Playwright `desktop` project, and uploads the report when it fails. Job `audit` runs `npm audit --audit-level=high` but does not block (today it reports 15 high, 5 moderate and 1 low). `.github/workflows/codeql.yml` runs CodeQL (security-extended) on pushes, PRs and once a week. `.github/dependabot.yml` sends weekly npm and Actions updates, with minor and patch bumps grouped into one PR.
+- **CI** (`.github/workflows/ci.yml`): job `checks` runs typecheck, lint, unit tests and a production build. Job `e2e` starts Supabase with `supabase/setup-cli`, runs `supabase db reset`, `npm run test:db` and the Playwright `desktop` project, and uploads the report when it fails. Job `audit` runs `npm audit --omit=dev --audit-level=high` and blocks: runtime dependencies must have no high or critical advisory (dev tooling is left to Dependabot). `.github/workflows/codeql.yml` runs CodeQL (security-extended) on pushes, PRs and once a week. `.github/dependabot.yml` sends weekly npm and Actions updates, with minor and patch bumps grouped into one PR.
 - **Client error reporting with no third-party service**:
   - `src/lib/errorReporting.ts` catches `window` errors, unhandled rejections and `ErrorBoundary.componentDidCatch`. It posts `{ kind, message, stack, path, release }` to `POST /api/errors` with `fetch(..., { keepalive: true })`.
   - Half of page loads are sampled (all of them in dev). Each page load sends at most 5 reports, and the same message from the same place is sent once. Browser and extension noise is ignored.
@@ -65,9 +65,25 @@ Migrations: none, because this work adds no tables. There are no pgTAP tests for
 
 - **CI has not run on GitHub.** I checked the YAML parses but there is no remote. Action versions: `checkout@v5`, `setup-node@v5`, `codeql-action@v4`, `upload-artifact@v4`, `supabase/setup-cli@v1`.
 - **The `e2e` job runs the whole desktop suite.** It is only as green as the specs it contains.
-- **`npm audit` is non-blocking.** The existing tree has 15 high advisories to triage before making it blocking.
+- **`npm audit` covers runtime dependencies only.** Dev-tool advisories (wrangler, vite plugins) do not fail CI.
 - **The env values in `wrangler.jsonc` are placeholders.** Deploys will fail at runtime until they are filled in. `npm run smoke` catches a local Supabase in the CSP but not a placeholder Worker var.
 - **Captcha is not wired in the SPA.** OPERATIONS.md warns that turning Supabase captcha on today locks users out. Turnstile on the sign-in form is a follow-up.
 - **Source maps are not uploaded anywhere.** The runbook says to archive `dist/assets/*.map` for each release, and reading a stack is a manual step.
 - **Reports from one page load are partly correlated.** Sampling is decided once per page load, so all of that load's errors are sent or none are.
 - **HSTS has no `preload`.** That is a deliberate choice for a domain owner to make.
+
+## Review (December)
+
+Found and fixed:
+- **A second quadratic-time scrub rule.** The JWT rule (`\beyJ...`) could start at every `eyJ` after a hyphen, so 64 KB of `eyJ-eyJ-...` took about 550 ms per call (the client scrubs every report; the Worker scrubs up to 8 KB/32 KB bodies). It now only starts at the beginning of a token (`(?<![\w-])`), like the email and id rules. Regression test in `src/lib/errorReporting.test.ts`: ten hostile 64 KB inputs (one per rule's worst case, including the earlier email case) must each scrub in under 50 ms; it fails at 540 ms on the old rule.
+- **`wrangler.jsonc` env blocks had no `POLAR_SERVER`.** Vars are not inherited, so staging would have billed against the live Polar API. Staging now sets `sandbox` and production `production`, with a note to add the product ids.
+- **`docs/OPERATIONS.md` inaccuracies.** The audit job was described as non-blocking; the service-role key was said to serve digests (it serves account deletion and the Polar webhook; digests use `DIGEST_KEY`); `POLAR_SERVER`/`POLAR_PRODUCT_*` were listed as secrets (they are env vars).
+- **`scripts/smoke.mjs`** now also fails when the CSP says `report-to csp` but `Reporting-Endpoints` does not define `csp` (also checked by `scripts/headers.test.ts` against a real build).
+
+Checked, no change needed: CI already has Playwright `retries: process.env.CI ? 1 : 0` and uploads `playwright-report` + `test-results` on failure; the audit job stays blocking (`npm audit --omit=dev --audit-level=high`: 0 vulnerabilities today); CodeQL workflow is fine; `/api/errors` and `/api/csp-report` spend the per-IP `ERROR_REPORT_LIMITER` budget before reading the body and fail open on a limiter outage; `_headers` has HSTS (2 years, includeSubDomains), `report-uri` + `report-to csp` and `Reporting-Endpoints`; `wrangler deploy --dry-run --env staging` resolves all bindings.
+
+Tests:
+- `npx vitest run src/lib/errorReporting.test.ts worker/ scripts/`: 9 files, 131 tests passed.
+- `PW_NO_WEBSERVER=1 npx playwright test e2e/prod-hardening.spec.ts --project=desktop`: 1 passed.
+- `npm run typecheck` and `npm run lint`: clean.
+- Not run: the workflows on GitHub (no remote run available here).

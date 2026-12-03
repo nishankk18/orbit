@@ -41,6 +41,9 @@ describe('buildSentence', () => {
     expect(text({ kind: 'mention' })).toBe('Sam Lee mentioned you in ORB-12 Redesign onboarding');
     expect(text({ kind: 'assigned' })).toBe('Sam Lee assigned you ORB-12 Redesign onboarding');
     expect(text({ kind: 'comment' })).toBe('Sam Lee commented on ORB-12 Redesign onboarding');
+    expect(text({ kind: 'comment', actor_id: null, data: { title: 'Redesign onboarding', ref: 'ORB-12', changes: { automation: true } } })).toBe(
+      'Orbit automation commented on ORB-12 Redesign onboarding',
+    );
     expect(text({ kind: 'comment_assigned' })).toBe('Sam Lee assigned you a comment on ORB-12 Redesign onboarding');
     expect(text({ kind: 'something_new' })).toBe('Sam Lee updated ORB-12 Redesign onboarding');
   });

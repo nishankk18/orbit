@@ -248,13 +248,15 @@ function FieldCellInner({ field, task, ctx, variant }: { field: FieldDef; task: 
       const allDay = field.type === 'due_at' ? task.due_all_day : task.start_all_day;
       const state = field.type === 'due_at' ? dueState(iso, allDay, task.status_category === 'done' || task.status_category === 'closed', env.tz, ctx.now) : 'later';
       const color = state === 'overdue' ? 'text-danger' : state === 'today' ? 'text-warn' : 'text-ink-2';
+      const shown = iso ? formatTaskDate(iso, allDay, env.tz, ctx.now) : null;
       return (
         <DateCell
           variant={variant}
           editable={editable}
           label={field.name}
           value={{ iso, allDay }}
-          display={iso ? <span className={cn('truncate', color)}>{formatTaskDate(iso, allDay, env.tz, ctx.now)}</span> : null}
+          shown={shown}
+          display={shown ? <span className={cn('truncate', color)}>{shown}</span> : null}
           onChange={(v) => update(field.type === 'due_at' ? { due_at: v.iso, due_all_day: v.allDay } : { start_at: v.iso, start_all_day: v.allDay })}
         />
       );
@@ -463,13 +465,15 @@ function FieldCellInner({ field, task, ctx, variant }: { field: FieldDef; task: 
       );
     case 'date': {
       const d = raw as { at?: string; allDay?: boolean } | undefined;
+      const shown = d?.at ? formatTaskDate(d.at, d.allDay ?? true, env.tz, ctx.now) : null;
       return (
         <DateCell
           variant={variant}
           editable={editable}
           label={cf.name}
           value={{ iso: d?.at ?? null, allDay: d?.allDay ?? true }}
-          display={d?.at ? <span className="text-ink-2">{formatTaskDate(d.at, d.allDay ?? true, env.tz, ctx.now)}</span> : null}
+          shown={shown}
+          display={shown ? <span className="text-ink-2">{shown}</span> : null}
           onChange={(v) => setCustom(task, cf, v.iso ? { at: v.iso, allDay: v.allDay } : null)}
         />
       );
@@ -556,11 +560,12 @@ function FieldCellInner({ field, task, ctx, variant }: { field: FieldDef; task: 
   return null;
 }
 
-function DateCell({ variant, editable, value, display, onChange, label }: { variant: CellVariant; editable: boolean; value: { iso: string | null; allDay: boolean }; display: ReactNode; onChange: (v: { iso: string | null; allDay: boolean }) => void; label: string }) {
+function DateCell({ variant, editable, value, shown, display, onChange, label }: { variant: CellVariant; editable: boolean; value: { iso: string | null; allDay: boolean }; shown: string | null; display: ReactNode; onChange: (v: { iso: string | null; allDay: boolean }) => void; label: string }) {
   const env = useFieldEnv();
   const [open, setOpen] = useState(false);
   const body = (
-    <Shell variant={variant} editable={editable}>
+    // Named by the date as shown ("Tomorrow"), not the stored ISO day, so speech input matches what is on screen.
+    <Shell variant={variant} editable={editable} aria-label={`${label}: ${shown ?? 'empty'}`}>
       {display ?? (variant === 'panel' ? <span className="flex items-center gap-1.5 text-ink-4"><CalendarDays size={13} /> Empty</span> : <Empty variant={variant} />)}
       {display && variant === 'panel' && editable && (
         // A mouse shortcut only (it sits inside the cell's button): keyboard and screen-reader users

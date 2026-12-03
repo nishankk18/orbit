@@ -55,7 +55,7 @@ test('create a doc from the sidebar, write in it and it saves itself', async ({ 
   await page.keyboard.type('Read this first. ');
   await page.keyboard.type('@Sam');
   await page.getByRole('option', { name: /Sam Lee/ }).click();
-  await expect(page.getByText('Saved')).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await expect.poll(async () => (await pageRow(pageId)).content_text).toContain('Read this first. @Sam Lee');
   expect((await pageRow(pageId)).title).toBe('Welcome');
   await expect(pagesNav(page).getByRole('button', { name: 'Welcome', exact: true })).toBeVisible();
@@ -67,7 +67,7 @@ test('create a doc from the sidebar, write in it and it saves itself', async ({ 
   await expect(content(page).getByRole('heading', { name: 'Setup', level: 2 })).toBeVisible();
 
   // Reloading shows what was saved.
-  await expect(page.getByText('Saved')).toBeVisible();
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
   await page.reload();
   await expect(content(page)).toContainText('Read this first.');
   await expect(content(page).getByRole('heading', { name: 'Setup' })).toBeVisible();
@@ -147,7 +147,7 @@ test("someone else's save shows a reload bar, and a stale save loads their versi
     await sam.goto(`/w/${scratch.slug}/n/${docId}`);
     await content(sam).click();
     await sam.keyboard.type('Sam wrote this');
-    await expect(sam.getByText('Saved')).toBeVisible();
+    await expect(sam.getByText('Saved', { exact: true })).toBeVisible();
 
     const bar = page.getByRole('status').filter({ hasText: 'Updated by Sam Lee' });
     await expect(bar).toBeVisible({ timeout: 10_000 });

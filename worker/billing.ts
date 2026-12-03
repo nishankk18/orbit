@@ -24,6 +24,9 @@ const NOT_CONFIGURED: BillingLinkResult = {
   message: 'Billing is not set up on this server yet, so plans cannot be changed here. Everything keeps working on your current plan.',
 };
 
+/** Polar statuses that keep a plan (the same set as private.workspace_plan). */
+const PAID_STATUSES = new Set(['active', 'trialing', 'past_due']);
+
 const bad = (message: string) => new ApiFailure(400, 'bad_request', message);
 const polarBase = (env: Env) => (env.POLAR_SERVER === 'sandbox' ? 'https://sandbox-api.polar.sh' : 'https://api.polar.sh');
 
@@ -90,6 +93,15 @@ export async function billingCheckout(request: Request, env: Env): Promise<Billi
 
   const product = productFor(env, plan);
   if (!env.POLAR_ACCESS_TOKEN || !product) return NOT_CONFIGURED;
+  // A second checkout would start a second subscription and bill twice (a stale tab, another admin).
+  const [sub] = await selectAsUser<{ status: string }>(env, user, 'subscriptions', {
+    select: 'status',
+    workspace_id: `eq.${workspaceId}`,
+    limit: '1',
+  });
+  if (sub && PAID_STATUSES.has(sub.status)) {
+    throw new ApiFailure(409, 'conflict', 'This workspace already has a paid plan. Use Manage billing to switch plans or resume it.');
+  }
 
   const checkout = await polar<{ url?: unknown }>(env, '/v1/checkouts/', {
     products: [product],
@@ -210,7 +222,8 @@ export async function billingWebhook(request: Request, env: Env): Promise<Webhoo
   if (typeof event.type !== 'string' || !event.type.startsWith('subscription.') || !event.data) return { received: true, stored: false };
 
   const d = event.data;
-  const workspaceId = str(d.metadata?.workspace_id) ?? str(d.customer?.external_id);
+  // Prefer the customer's external id: only our own checkout call sets it (metadata is a fallback).
+  const workspaceId = str(d.customer?.external_id) ?? str(d.metadata?.workspace_id);
   const plan = planForProduct(env, d.product_id ?? d.product?.id) ?? (d.metadata?.plan === 'pro' || d.metadata?.plan === 'business' ? (d.metadata.plan as PaidPlan) : null);
   const subscriptionId = str(d.id);
   const status = str(d.status);

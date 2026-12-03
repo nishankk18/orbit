@@ -893,7 +893,8 @@ test('click opens a task; Cmd/Ctrl+click selects it for bulk actions', async ({ 
   await task(page, 'First pick').click({ modifiers: ['ControlOrMeta'] });
   await task(page, 'Second pick').click({ modifiers: ['ControlOrMeta'] });
   await expect(page.getByText('selected', { exact: true })).toBeVisible();
-  await expect(page.locator('.bg-accent.text-white', { hasText: /^2$/ })).toBeVisible();
+  // The bulk bar's count (scoped: the sidebar's Inbox badge uses the same styling).
+  await expect(page.getByText('selected', { exact: true }).locator('xpath=preceding-sibling::span')).toHaveText('2');
   await shots(page, 'selection', { phone: false });
   await page.getByRole('region', { name: 'Calendar' }).press('Escape');
   await expect(page.getByText('selected', { exact: true })).toHaveCount(0);

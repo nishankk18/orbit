@@ -24,6 +24,7 @@ import {
   Reply,
   UserPlus,
   UserRound,
+  Zap,
   type LucideIcon,
 } from 'lucide-react';
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
@@ -48,7 +49,7 @@ import { markStep } from '../templates/onboarding';
 import { useOpenTask } from '../task/open';
 import { readAll, triage } from './actions';
 import { InlineReply, QuickActionButtons, QuickActionItems, useQuickActions } from './QuickActions';
-import { buildSentence, excerptOf, groupByDay, snoozeOptions, visibleIn, type InboxFilter, type Sentence, type SentenceEnv, type TriagePatch } from './model';
+import { buildSentence, excerptOf, groupByDay, isAutomation, snoozeOptions, visibleIn, type InboxFilter, type Sentence, type SentenceEnv, type TriagePatch } from './model';
 
 // Mentions and Assigned are folded into Important; the filters stay in the data layer.
 const FILTERS: { value: InboxFilter; label: string }[] = [
@@ -164,7 +165,7 @@ const NotificationRow = memo(function NotificationRow({
         ) : (
           // No person behind it (a reminder, an import, someone since removed): not an "U" avatar.
           <span aria-hidden className="flex size-8 items-center justify-center rounded-full bg-muted text-ink-3">
-            {n.kind === 'due_soon' ? <BellRing size={16} /> : <UserRound size={16} />}
+            {n.kind === 'due_soon' ? <BellRing size={16} /> : isAutomation(n) ? <Zap size={16} /> : <UserRound size={16} />}
           </span>
         )}
         <span aria-hidden className="absolute -right-1 -bottom-1 flex size-4 items-center justify-center rounded-full bg-panel text-ink-3 shadow-card">

@@ -157,7 +157,7 @@ function Watchers({ task, canEdit }: { task: TaskRow; canEdit: boolean }) {
 function RepeatValue({ task, canEdit }: { task: TaskRow; canEdit: boolean }) {
   const env = useFieldEnv();
   const body = (
-    <button disabled={!canEdit} aria-label={task.recurrence ? `Repeats: ${describeRecurrence(task.recurrence)}. Edit` : 'Set up repeat'} className="flex min-h-8 w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-[13px] hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent">
+    <button disabled={!canEdit} aria-label={task.recurrence ? `Repeats: ${describeRecurrence(task.recurrence)}. Edit` : 'Doesn’t repeat. Set up repeat'} className="flex min-h-8 w-full min-w-0 items-center gap-1.5 rounded-md px-2 text-left text-[13px] hover:bg-hover disabled:cursor-default disabled:hover:bg-transparent">
       {task.recurrence ? (
         <>
           <Repeat size={13} className="shrink-0 text-accent" aria-hidden />

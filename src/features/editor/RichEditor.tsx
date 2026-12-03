@@ -531,7 +531,11 @@ function LiveEditor({ value, onChange, placeholder, autoFocus, onSubmit, onCance
   useImperativeHandle(
     ref,
     () => ({
-      focus: (position = 'end') => void editor.commands.focus(position),
+      focus: (position = 'end') => {
+        editor.commands.focus(position);
+        // Tiptap focuses on the next frame; keys typed before then would land in the previous field.
+        editor.view.focus();
+      },
       clear: () => void editor.commands.clearContent(true),
       setContent: (doc) => void editor.chain().setMeta('addToHistory', false).setContent((doc as JSONContent | null) ?? '', { emitUpdate: false }).run(),
       getJSON: () => editor.getJSON() as RichDoc,

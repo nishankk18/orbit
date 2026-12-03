@@ -29,12 +29,10 @@ worker/               Cloudflare Worker (/api/*): invites, ai, billing (Polar), 
 
 Phase 1 (the core) is done and was fully tested. A second wave added: time tracking, notification controls + email digest, search across comments/checklists, client share links + approvals, Orbit AI (summarize, break into subtasks), templates + onboarding, automations, Overview dashboards, intake forms, docs/wiki, account lifecycle + Polar billing scaffolding, a public marketing site, and production hardening (CI, error reporting). Each feature has a note in `docs/changes/<feature>.md` (what was built, files, tests, known limits). Why these features: `docs/RESEARCH.md`.
 
-That wave was interrupted (the disk filled), so it is **not release-ready yet**:
-- Reviews finished for search-polish, dashboards, marketing, time-tracking (most), client-portal (most). Reviews NOT finished: notifications, ai, templates-onboarding (fixes written but untested), automations, forms (partly), docs, account-billing, prod-hardening, testing-infra.
-- Known unfixed issues found in review: (1) a deleted workspace's public forms still accept submissions (`public_form`/`submit_form` must check the workspace is live); (2) automation comments: the `comments.automation_id` FK `on delete set null` turns them into "Deleted user", and their events are attributed to the triggering person; (3) the Free-plan 5-member limit (account_billing migration) breaks `supabase/tests/database/security.test.sql` setup.
-- Not written yet: `docs/TESTING.md` (test strategy) and `docs/UAT.md` (user acceptance scripts).
-- Next steps: `npm run db:reset` (proves all migrations apply in order), fix the issues above, finish the reviews, then run typecheck, lint, `npm test`, `npm run test:db` and `npm run test:e2e` and fix failures.
-- The git repo has no commits yet; make a first commit before large changes.
+Every feature of that wave has now had a December review (a "Review (December)" section in each note). Fixed in that pass: deleted workspaces' public forms (`20261203130000`), automation comments' author and actor (`20261203130100`), digest unsubscribe/key checks and stale digest items (`20261203130200`), account deletion for anyone who authored rows (`20261203130600`), double Polar checkout, two slow scrub regexes, staging `POLAR_SERVER`, color contrast and accessible names (axe), and stale e2e specs. `docs/TESTING.md`, `docs/UAT.md` and `docs/EXPLORATORY.md` are written.
+- Last full run (Dec 3, integration): typecheck + lint clean; vitest 980/980; pgTAP 630/630 (also from a fresh database, all migrations in order); Playwright desktop 338 passed / 1 date-skipped, mobile 13/13. The `perf` project was not run.
+- Still open (by choice, see each note's "Known limits"): `secure_password_change` is off; billing has no live Polar product ids yet; docs search limits in `docs/changes/docs.md`.
+- The December work is uncommitted on top of the first commit.
 - Secrets are never in the repo: real keys go in `.dev.vars` (copy `.dev.vars.example`) or `wrangler secret put`. The Supabase keys in code are the public local-dev defaults.
 
 ## Conventions that matter

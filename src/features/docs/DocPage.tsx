@@ -66,11 +66,12 @@ export default function DocPage({ nodeId }: { nodeId: string }) {
         <div className="flex shrink-0 items-center gap-1 text-[13px] text-ink-3 sm:min-w-0 sm:shrink">
           {path.map((p) => (
             <span key={p.id} className="flex shrink-0 items-center gap-1 sm:min-w-0 sm:shrink">
-              <Link to={`/w/${workspace.slug}/n/${p.id}`} aria-label={p.name} className="flex min-w-0 items-center gap-1.5 rounded px-1 hover:bg-hover hover:text-ink">
-                <span className="flex shrink-0">
+              <Link to={`/w/${workspace.slug}/n/${p.id}`} className="flex min-w-0 items-center gap-1.5 rounded px-1 hover:bg-hover hover:text-ink">
+                <span className="flex shrink-0" aria-hidden>
                   <NodeIcon node={p} size="sm" />
                 </span>
-                <span className="hidden truncate sm:inline">{p.name}</span>
+                {/* Named by its text, which a phone hides visually but keeps for screen readers. */}
+                <span className="truncate max-sm:sr-only">{p.name}</span>
               </Link>
               <ChevronRight size={13} className="shrink-0 text-ink-4" />
             </span>

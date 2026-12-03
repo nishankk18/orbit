@@ -5,7 +5,7 @@
 --   Tree: S ─ L, LA, LB, LB2, LC, LD, LE, LF, LG, LG2, LH, LP, PL (private)      S2 ─ F2 ─ L2x
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(54);
 
 create schema auto;
 grant usage on schema auto to authenticated, anon;
@@ -276,6 +276,31 @@ select ok((select count(*) from public.automation_runs where automation_id = aut
 select auto.login('out');
 select is((select count(*)::integer from public.automation_runs), 0, 'outsiders see no runs');
 select throws_ok($$ insert into public.automation_runs (automation_id, workspace_id, ok) values (auto.id('H'), auto.id('ws'), true) $$, '42501', null, 'nobody writes the log by hand');
+
+-- ---------------------------------------------------------------------------------------------
+-- An automation's comment: no person is its actor, and it outlives the automation
+-- ---------------------------------------------------------------------------------------------
+
+select auto.su('own');
+select auto.node('LK', 'S', 'list');
+select auto.rule('K', 'LK', jsonb_build_object('type', 'status_changed', 'status_id', auto.status('In progress')), '[{"type": "add_comment", "text": "Robot note"}]');
+select auto.task('TK', 'LK');
+update public.tasks set watcher_ids = array[auto.id('own'), auto.id('mem')] where id = auto.id('TK');
+update public.tasks set status_id = auto.status('In progress') where id = auto.id('TK');
+select is(
+  (select array[(actor_id is null)::text, changes ->> 'automation'] from public.events where verb = 'commented' and task_id = auto.id('TK')),
+  array['true', 'true'], 'the comment event has no actor and is marked as an automation''s');
+select is(
+  (select array[(actor_id is null)::text, data -> 'changes' ->> 'automation'] from public.notifications where user_id = auto.id('mem') and kind = 'comment' and task_id = auto.id('TK')),
+  array['true', 'true'], 'watchers hear it from the automation, not from the person who set it off');
+select ok(exists (select 1 from public.notifications where user_id = auto.id('own') and kind = 'comment' and task_id = auto.id('TK')),
+  'the person who set it off hears about it too: they did not write it');
+delete from public.automations where id = auto.id('K');
+select ok(exists (
+  select 1 from public.comments where task_id = auto.id('TK') and body_text = 'Robot note' and created_by is null and automation_id = auto.id('K')
+), 'deleting the automation keeps its comments signed by it');
+insert into public.comments (task_id, body, body_text) values (auto.id('TK'), '{"type": "doc"}', 'By hand');
+select is((select actor_id from public.events where verb = 'commented' and changes ->> 'excerpt' = 'By hand' and task_id = auto.id('TK')), auto.id('own'), 'a person''s comment keeps its actor');
 
 select auto.login('own');
 select throws_ok($$ insert into public.comments (task_id, body, body_text, automation_id) values (auto.id('TA'), '{"type": "doc"}', 'Fake', auto.id('A')) $$, '42501', null, 'people cannot post as an automation');

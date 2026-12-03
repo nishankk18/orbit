@@ -52,11 +52,11 @@ export function SummaryCard({ summary, days, loading, now, onJump, onOpen }: { s
               <button
                 key={d.key}
                 aria-pressed={selected}
-                aria-label={`${d.weekdayLong}, ${d.label}: ${n ? `${n} ${n === 1 ? 'task' : 'tasks'} due` : 'nothing due'}`}
+                aria-label={`${d.weekday} ${d.date}: ${n ? `${n} ${n === 1 ? 'task' : 'tasks'} due` : 'nothing due'}`}
                 onClick={() => setPicked(d.key)}
                 className={cn('flex flex-col items-center gap-0.5 rounded-lg pt-1.5 pb-2 transition-colors', selected ? 'bg-accent-soft' : 'hover:bg-hover')}
               >
-                <span className={cn('text-[10px] font-medium uppercase', selected ? 'text-accent-ink' : 'text-ink-4')}>{d.weekday}</span>
+                <span className={cn('text-[10px] font-medium uppercase', selected ? 'text-accent-ink' : 'text-ink-4')}>{d.weekday}</span>{' '}
                 <span className={cn('flex size-6 items-center justify-center rounded-full text-[13px] font-semibold tabular-nums', d.isToday ? 'bg-accent text-white' : selected ? 'text-accent-ink' : 'text-ink')}>{d.date}</span>
                 {/* Load bar: how full the day is relative to the busiest day ahead. */}
                 <span className="mt-0.5 h-1 w-5 overflow-hidden rounded-full bg-muted" aria-hidden>

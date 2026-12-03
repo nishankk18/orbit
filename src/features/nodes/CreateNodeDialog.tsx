@@ -124,7 +124,7 @@ export function CreateNodeDialog({ open, onOpenChange, kind, parentId }: { open:
             maxLength={120}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder={mode === 'template' && template ? template.name : kind === 'space' ? 'Marketing' : kind === 'folder' ? 'Q4 projects' : 'Launch plan'}
+            placeholder={mode === 'template' && template ? template.name : kind === 'space' ? 'Marketing' : kind === 'folder' ? 'Q4 projects' : kind === 'doc' ? 'Team handbook' : 'Launch plan'}
           />
         </div>
         {mode === 'template' ? (

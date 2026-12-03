@@ -40,3 +40,14 @@ Edited (small edits)
 - Comment and checklist hits are capped at 10 tasks each per search; the snippet is up to 160 characters starting just before the first word typed.
 - The update toast only appears in production builds (the service worker is off in `npm run dev`).
 - The offline banner tells people changes will not save; writes made offline still fail with the usual error toast (no offline queue).
+
+## Review (December)
+
+What the review changed (`20261117100250_search_rank_fix.sql`): a task found by its title always ranks above one found only through a comment or checklist item (body hits could score higher and, in TaskPicker, push title matches out of the 20-row limit); comment snippets that start mid-text begin with "…". The review's drafted notes were not on disk, so this section is rewritten from the migration and a fresh verification of its unverified edits:
+
+- `npm run typecheck`: clean. `npm run lint` (oxlint): clean.
+- Vitest `src/features/command src/features/bulk src/features/portal src/features/time src/features/shell`: 12 files, 102/102 pass.
+- pgTAP: all 15 files, 620 tests pass (`search.test.sql` included; the earlier `security.test.sql` #133 failure is gone).
+- Playwright `e2e/search-polish.spec.ts` (desktop): 5/5 pass (comment and checklist search, bulk Repeat, 404 top level and in a workspace, offline banner, skip link).
+- No new bugs found; no code changed.
+- Re-check (second pass, same day): typecheck and oxlint clean; Vitest command/bulk/portal/time/shell 102/102; pgTAP 629/630 (the one failure is `permissions.test.sql` #39 "everything came back", outside this area). Playwright could not be re-run: the shared dev server on 5173 was down (connection refused) and this pass does not start servers, so the e2e counts above are from the first pass.

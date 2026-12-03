@@ -57,3 +57,15 @@ Edited (small, surgical)
 - The public page is a snapshot when loaded (no realtime), returns at most 2,000 tasks, and shows subtasks as ordinary rows. The anon RPC has no rate limit beyond the 192-bit token.
 - Approvals do not change task status automatically, and are not visible on the public page.
 - In the Share dialog's header, the "Share" button on node pages has no accessible name below the `sm` breakpoint (its label is `hidden sm:inline`). This was already there; I did not fix it here.
+
+## Review (December)
+
+Finished the review's leftovers.
+- **Review migration is applied.** `20261117100350_client_portal_review.sql` is in the local migration history, and the live `share_links` update policy has the `revoked_at is null` guard (a turned-off or replaced link cannot be switched back on). pgTAP checks this ("a turned-off link cannot be switched back on").
+- **Revoke and expiry** are covered end to end by the first spec: an expired link shows "This link has expired" and an "Expired" badge in the Share dialog; "Turn off link" makes the old URL show "This link is no longer active", even after the expiry is cleared again.
+- **Guest approval e2e (planned, never written) is now in `e2e/client-portal.spec.ts`.** Casey (a guest) gets comment access to a scratch space; Alex asks Casey to approve; Casey requests changes with a note, then uses "Approve instead". Alex's open panel follows each answer live. When Casey is dropped to view-only, the row still shows but the Approve / Request changes buttons are gone.
+- No code bugs found; no app code changed.
+
+Results: Playwright `e2e/client-portal.spec.ts` (desktop) 3/3 pass. pgTAP: all 15 files, 620 tests pass. Vitest `src/features/portal` passes (part of the 102 below).
+- Re-check (second pass, same day): typecheck and oxlint clean; Vitest command/bulk/portal/time/shell 102/102; pgTAP 629/630 (the one failure is `permissions.test.sql` #39 "everything came back", outside this area). Playwright could not be re-run: the shared dev server on 5173 was down (connection refused) and this pass does not start servers, so the e2e counts above are from the first pass.
+- Local DB re-checked: `20261117100350` is in the migration history, the `share_links` update policy still has the `revoked_at is null` guard.

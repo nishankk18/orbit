@@ -465,6 +465,7 @@ function ActionValue({ env, a, onChange }: { env: Env; a: AutomationAction; onCh
 function Runs({ automation, id, onBack, onOpenTask }: { automation: Automation | undefined; id: string; onBack: () => void; onOpenTask: () => void }) {
   const runs = useAutomationRuns(id);
   const openTask = useOpenTask();
+  const { workspace } = useWs();
   return (
     <div>
       <div className="mb-3 flex items-center gap-2">
@@ -500,7 +501,9 @@ function Runs({ automation, id, onBack, onOpenTask }: { automation: Automation |
                       openTask(r.task!.id);
                     }}
                   >
-                    <span className="text-ink-4">#{r.task.number}</span> {r.task.title || 'Untitled'}
+                    <span className="text-ink-4 tabular-nums">
+                      {workspace.task_prefix}-{r.task.number}
+                    </span> {r.task.title || 'Untitled'}
                   </button>
                 ) : (
                   <span className="text-[13px] text-ink-3">A task that was deleted or that you cannot see</span>

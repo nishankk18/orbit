@@ -76,6 +76,7 @@ describe('POST /api/billing/checkout', () => {
     const calls = mockFetch({
       '/auth/v1/user': authOk,
       '/rest/v1/workspace_members': member('admin'),
+      '/rest/v1/subscriptions': () => reply([]),
       'api.polar.sh/v1/checkouts/': () => reply({ id: 'chk_1', url: 'https://polar.sh/checkout/chk_1' }, 201),
     });
     const res = await worker.fetch(apiRequest('/api/billing/checkout', { workspaceId: WORKSPACE_ID, plan: 'business' }), polarEnv);
@@ -95,10 +96,22 @@ describe('POST /api/billing/checkout', () => {
     const calls = mockFetch({
       '/auth/v1/user': authOk,
       '/rest/v1/workspace_members': member('owner'),
+      '/rest/v1/subscriptions': () => reply([{ status: 'canceled' }]),
       'sandbox-api.polar.sh/v1/checkouts/': () => reply({ url: 'https://sandbox.polar.sh/c' }),
     });
     await worker.fetch(apiRequest('/api/billing/checkout', { workspaceId: WORKSPACE_ID, plan: 'pro' }), { ...polarEnv, POLAR_SERVER: 'sandbox' });
     expect(calls.some((c) => c.url.startsWith('https://sandbox-api.polar.sh/'))).toBe(true);
+  });
+  it('refuses a second checkout while a paid subscription is live', async () => {
+    const calls = mockFetch({
+      '/auth/v1/user': authOk,
+      '/rest/v1/workspace_members': member('owner'),
+      '/rest/v1/subscriptions': () => reply([{ status: 'active' }]),
+    });
+    const res = await worker.fetch(apiRequest('/api/billing/checkout', { workspaceId: WORKSPACE_ID, plan: 'business' }), polarEnv);
+    expect(res.status).toBe(409);
+    expect(await res.json()).toMatchObject({ error: expect.stringMatching(/Manage billing/) });
+    expect(calls.some((c) => c.url.includes('polar.sh'))).toBe(false);
   });
 });
 

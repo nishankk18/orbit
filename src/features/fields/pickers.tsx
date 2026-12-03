@@ -52,7 +52,7 @@ export function StatusPill({ status, className }: { status: Status | undefined; 
   return (
     <span
       className={cn('inline-flex h-6 max-w-full items-center gap-1.5 rounded-md px-2 text-xs font-medium whitespace-nowrap', className)}
-      style={{ background: status ? `color-mix(in srgb, ${status.color} 16%, transparent)` : 'var(--muted)', color: status ? `color-mix(in srgb, ${status.color} 70%, var(--ink))` : 'var(--ink-3)' }}
+      style={{ background: status ? `color-mix(in srgb, ${status.color} 16%, transparent)` : 'var(--muted)', color: status ? `color-mix(in srgb, ${status.color} 45%, var(--ink))` : 'var(--ink-3)' }}
     >
       <StatusIcon status={status} size={12} />
       <span className="truncate">{status?.name ?? 'No status'}</span>
@@ -216,7 +216,7 @@ export function PeoplePicker({ people, value, onChange, me, multiple = true, chi
 
 export function TagChip({ tag, onRemove }: { tag: Pick<Tag, 'name' | 'color'>; onRemove?: () => void }) {
   return (
-    <span className="inline-flex h-5 max-w-[140px] items-center gap-1 rounded px-1.5 text-[11px] font-medium" style={{ background: `color-mix(in srgb, ${tag.color} 18%, transparent)`, color: `color-mix(in srgb, ${tag.color} 75%, var(--ink))` }}>
+    <span className="inline-flex h-5 max-w-[140px] items-center gap-1 rounded px-1.5 text-[11px] font-medium" style={{ background: `color-mix(in srgb, ${tag.color} 18%, transparent)`, color: `color-mix(in srgb, ${tag.color} 45%, var(--ink))` }}>
       <span className="truncate">{tag.name}</span>
       {onRemove && (
         <button aria-label={`Remove ${tag.name}`} onClick={(e) => { e.stopPropagation(); onRemove(); }} className="opacity-60 hover:opacity-100">
