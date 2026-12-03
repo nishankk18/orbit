@@ -1,0 +1,21 @@
+# Weekly update PRs, grouped so a week's minor and patch bumps arrive as one PR to review and test.
+# Major versions come one PR each, since they are where breaking changes live.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']

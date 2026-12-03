@@ -1,0 +1,11 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc", "unicorn"],
+  "env": { "browser": true, "es2024": true },
+  "ignorePatterns": ["dist", "src/lib/database.types.ts", "dev-dist"],
+  "rules": {
+    "react/react-in-jsx-scope": "off",
+    "react-hooks/exhaustive-deps": "warn",
+    "no-unused-vars": "off"
+  }
+}

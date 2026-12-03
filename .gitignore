@@ -1,0 +1,21 @@
+node_modules
+dist
+dist-ssr
+.env.local
+.env.*.local
+*.local
+.dev.vars
+.DS_Store
+
+# wrangler build cache and local state
+.wrangler
+
+# Supabase local state and secrets
+supabase/.branches
+supabase/.temp
+supabase/.env
+
+# Playwright
+test-results
+playwright-report
+e2e/.auth

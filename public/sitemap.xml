@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://orbit.example/</loc></url>
+  <url><loc>https://orbit.example/pricing</loc></url>
+  <url><loc>https://orbit.example/security</loc></url>
+  <url><loc>https://orbit.example/changelog</loc></url>
+  <url><loc>https://orbit.example/privacy</loc></url>
+  <url><loc>https://orbit.example/terms</loc></url>
+</urlset>

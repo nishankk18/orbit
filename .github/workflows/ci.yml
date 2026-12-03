@@ -1,0 +1,78 @@
+# Every push to main and every pull request: static checks, unit tests and a production build, then
+# the database tests and the desktop end-to-end suite against a fresh local Supabase.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Typecheck, lint, unit tests, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # The local defaults: the build and the header tests need a Supabase URL to name in the CSP.
+      - run: cp .env.example .env.local
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_RELEASE: ${{ github.sha }}
+
+  e2e:
+    name: Database tests and end-to-end (desktop)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: npm ci
+      - run: cp .env.example .env.local
+      # Studio and the log pipeline are not needed by any test; skipping them saves a few minutes.
+      - run: supabase start -x studio,logflare,vector
+      - run: supabase db reset
+      - run: npm run test:db
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project=desktop
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14
+
+  audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Blocks on high-severity issues in what ships to users; dev tooling (wrangler, vite plugins) is tracked by Dependabot
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: npm audit --omit=dev --audit-level=high
