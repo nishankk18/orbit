@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+Disallow: /w/
+Disallow: /onboarding
+Disallow: /invite/
+Disallow: /api/
+Disallow: /s/
+Disallow: /f/
+Disallow: /reset-password
+
+Sitemap: https://orbit.example/sitemap.xml

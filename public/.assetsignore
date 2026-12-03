@@ -1,0 +1,3 @@
+# Files in dist/ that must not be uploaded as public assets (Cloudflare Workers static assets).
+# Source maps stay local, for reading production stack traces (docs/OPERATIONS.md).
+*.map

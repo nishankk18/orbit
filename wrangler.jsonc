@@ -1,0 +1,108 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "orbit",
+  "compatibility_date": "2026-10-01",
+  "compatibility_flags": ["nodejs_compat"],
+
+  // The Worker owns /api/* (invite emails, health) and hands everything else to the static build,
+  // with the SPA fallback for client routes like /w/acme/list/123 and /invite/<token>.
+  "main": "worker/index.ts",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // Public values; the defaults below are for local development (`npm run db:start` prints the
+  // Supabase ones, and they match .env.example). Before `npm run deploy`, replace them with the
+  // production values here (or pass `--var NAME:value` to `wrangler deploy`): this file is the
+  // source of truth, so values edited in the dashboard are overwritten by the next deploy. Nothing
+  // here is secret: the Worker has no service-role key and calls Supabase only as the signed-in
+  // user. `.dev.vars` overrides these locally (see .dev.vars.example).
+  "vars": {
+    "SUPABASE_URL": "http://127.0.0.1:54321",
+    // Publishable key: public by design, used to verify user tokens and call PostgREST as the user.
+    "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH",
+    // Where invite links point. In dev the SPA runs on Vite (5173) and proxies /api to this Worker.
+    "APP_ORIGIN": "http://127.0.0.1:5173",
+    // The From of invite emails. Its domain must be onboarded to Email Sending
+    // (`npx wrangler email sending enable yourdomain.com`). Leave it empty to turn emails off: invites
+    // then work by link only, and the Worker logs what it would have sent.
+    "EMAIL_FROM": "Orbit <invites@orbit.test>",
+    // The Claude model behind Orbit AI (summaries, status reports, breakdowns). Its API key is a
+    // secret: `npx wrangler secret put ANTHROPIC_API_KEY` (locally, in .dev.vars). Without the key
+    // the AI routes answer 503 "AI is not configured" and the app says AI is not set up. Each
+    // workspace gets 200 AI requests per UTC day, counted in Postgres (public.use_ai_credit).
+    "AI_MODEL": "claude-sonnet-5-5"
+  },
+
+  // Cloudflare Email Sending: `env.EMAIL.send({ to, from, subject, html, text })`, no API key.
+  // Under `wrangler dev` sends are simulated: nothing is delivered, and the console prints where it
+  // saved each message's text and HTML (the invite link is in both). Add "remote": true to send
+  // real mail from dev (to addresses you control: bounces hurt the domain's reputation).
+  // To lock the binding to the configured sender, add
+  // "allowed_sender_addresses": ["invites@yourdomain.com"].
+  "send_email": [{ "name": "EMAIL" }],
+
+  // At most 30 invite emails per user per minute: enough for pasting a team's addresses, too few to
+  // turn a stolen session into a spam cannon. The namespace_id only has to be unique in the account.
+  // Client error and CSP reports (worker/errors.ts): 20 per IP per minute each.
+  "ratelimits": [
+    { "name": "INVITE_EMAIL_LIMITER", "namespace_id": "4201", "simple": { "limit": 30, "period": 60 } },
+    { "name": "ERROR_REPORT_LIMITER", "namespace_id": "4202", "simple": { "limit": 20, "period": 60 } }
+  ],
+
+  // Hourly: the daily email digest goes to whoever it is 8am for (worker/digest.ts). Needs the secret
+  // DIGEST_KEY: `select key from private.digest_key` in the database, then `wrangler secret put DIGEST_KEY`.
+  "triggers": { "crons": ["0 * * * *"] },
+
+  // Lets /api/health report which deployed version answered.
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
+
+  // Logs with stack traces that point at worker/*.ts rather than the bundle.
+  "upload_source_maps": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1
+  },
+
+  // Deployed environments: `npm run deploy:staging` / `npm run deploy` (docs/OPERATIONS.md). The
+  // top-level values above are for local development only and a deploy always names an env, so
+  // nothing deployed points at 127.0.0.1. Wrangler does NOT inherit "vars", "send_email",
+  // "ratelimits" or "version_metadata" into an env: a binding added above must be repeated in both
+  // blocks below. Replace the placeholder values before the first deploy. The one secret,
+  // ANTHROPIC_API_KEY, is set per env: `npx wrangler secret put ANTHROPIC_API_KEY --env production`.
+  "env": {
+    "staging": {
+      "vars": {
+        "SUPABASE_URL": "https://YOUR-STAGING-PROJECT.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_REPLACE_WITH_STAGING_KEY",
+        "APP_ORIGIN": "https://staging.YOUR-DOMAIN.com",
+        "EMAIL_FROM": "Orbit <invites@YOUR-DOMAIN.com>",
+        "AI_MODEL": "claude-sonnet-5-5"
+      },
+      "send_email": [{ "name": "EMAIL" }],
+      "ratelimits": [
+        { "name": "INVITE_EMAIL_LIMITER", "namespace_id": "5201", "simple": { "limit": 30, "period": 60 } },
+        { "name": "ERROR_REPORT_LIMITER", "namespace_id": "5202", "simple": { "limit": 20, "period": 60 } }
+      ],
+      "version_metadata": { "binding": "CF_VERSION_METADATA" }
+    },
+    "production": {
+      "vars": {
+        "SUPABASE_URL": "https://YOUR-PRODUCTION-PROJECT.supabase.co",
+        "SUPABASE_PUBLISHABLE_KEY": "sb_publishable_REPLACE_WITH_PRODUCTION_KEY",
+        "APP_ORIGIN": "https://app.YOUR-DOMAIN.com",
+        "EMAIL_FROM": "Orbit <invites@YOUR-DOMAIN.com>",
+        "AI_MODEL": "claude-sonnet-5-5"
+      },
+      "send_email": [{ "name": "EMAIL" }],
+      "ratelimits": [
+        { "name": "INVITE_EMAIL_LIMITER", "namespace_id": "6201", "simple": { "limit": 30, "period": 60 } },
+        { "name": "ERROR_REPORT_LIMITER", "namespace_id": "6202", "simple": { "limit": 20, "period": 60 } }
+      ],
+      "version_metadata": { "binding": "CF_VERSION_METADATA" }
+    }
+  }
+}
