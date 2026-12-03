@@ -187,8 +187,10 @@ export function PeopleList({ people, value, onToggle, me, multiple = true }: { p
   );
 }
 
-export function PeoplePicker({ people, value, onChange, me, multiple = true, children }: { people: Profile[]; value: string[]; onChange: (ids: string[]) => void; me?: string; multiple?: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
+export function PeoplePicker({ people, value, onChange, me, multiple = true, children, open: openProp, onOpenChange }: { people: Profile[]; value: string[]; onChange: (ids: string[]) => void; me?: string; multiple?: boolean; children: ReactNode; open?: boolean; onOpenChange?: (open: boolean) => void }) {
+  const [openState, setOpenState] = useState(false);
+  const open = openProp ?? openState;
+  const setOpen = onOpenChange ?? setOpenState;
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>{children}</PopoverTrigger>

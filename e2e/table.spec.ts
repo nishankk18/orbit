@@ -877,6 +877,12 @@ test('keyboard: arrows move the cell, Enter edits, Escape cancels, Tab leaves th
 // Scale
 // ---------------------------------------------------------------------------------------------
 
+// The jump budget assumes a developer laptop (~70ms per jump there). CI's 2-core runners share the
+// CPU with the Supabase containers and serve the dev build: the same jumps took 400-500ms there.
+// The rendered-row count below is the clock-free check that rows are virtualised; this budget
+// catches jumps that render slowly or late. PERF_SLOWDOWN overrides the factor.
+const SLOW = Number(process.env.PERF_SLOWDOWN ?? (process.env.CI ? 4 : 1));
+
 test('2,000 tasks: rows are virtualised and scrolling renders quickly', async ({ page, scratch }) => {
   test.setTimeout(120_000);
   await makeField(scratch, 'number', 'Score', { decimals: 0 });
@@ -925,7 +931,7 @@ test('2,000 tasks: rows are virtualised and scrolling renders quickly', async ({
     timings.push(ms);
   }
   await expect(row(page, 'Bulk task 0200')).toBeVisible();
-  for (const ms of timings) expect(ms).toBeLessThan(250);
+  for (const ms of timings) expect(ms).toBeLessThan(250 * SLOW);
 
   // Smooth wheel scrolling: measure frame gaps while scrolling continuously.
   const frames = await g.evaluate(async (el) => {

@@ -824,8 +824,9 @@ test('each view keeps its own config and collapsed groups', async ({ page, scrat
   // A second list view.
   await page.getByRole('button', { name: 'View', exact: true }).click();
   await page.getByRole('menuitem', { name: /^List/ }).click();
-  await expect(page.getByRole('tab', { selected: true })).toHaveText('List');
   await expect(page.getByRole('tablist').getByRole('tab')).toHaveCount(4); // Overview, List, Board, List
+  // Both list tabs are called "List": wait for the new one to be selected, or "Me" lands on the first.
+  await expect(page.getByRole('tablist').getByRole('tab').nth(3)).toHaveAttribute('aria-selected', 'true');
   await page.getByRole('button', { name: 'Me', exact: true }).click();
   await expect(titlesIn(page)).toHaveText(['Mine']);
   await (await groupHeader(page, 'In progress')).getByRole('button', { name: 'Collapse group' }).click();

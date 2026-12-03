@@ -90,6 +90,9 @@ export const Approvals = memo(function Approvals({ task, canEdit, canComment }: 
   const rows = query.data ?? [];
   const headingId = useId();
   const [changing, setChanging] = useState(false);
+  // Shared by both triggers: the first approver swaps "Request approval" for "Add approver", and
+  // the open list must move with it, or the next Escape would close the task sheet instead.
+  const [picking, setPicking] = useState(false);
   const now = useNow();
 
   if (!canEdit && !rows.length) return null;
@@ -110,7 +113,7 @@ export const Approvals = memo(function Approvals({ task, canEdit, canComment }: 
   }
 
   const picker = (children: ReactElement) => (
-    <PeoplePicker people={env.people} value={ids} me={env.me} onChange={(next) => void setApprovers(next)}>
+    <PeoplePicker people={env.people} value={ids} me={env.me} open={picking} onOpenChange={setPicking} onChange={(next) => void setApprovers(next)}>
       {children}
     </PeoplePicker>
   );

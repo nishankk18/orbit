@@ -95,6 +95,22 @@ test('approvals: Alex asks Sam, Sam requests changes, Alex hears about it', asyn
   await expect(page.getByText('requested changes on').first()).toBeVisible();
 });
 
+test('approvals: the open picker survives the first approver arriving, so Escape closes only it', async ({ page, scratch }) => {
+  const [id] = await seedTasks(scratch, [{ title: 'Picker stays' }]);
+  await page.goto(`${listUrl(scratch)}?task=${id}`);
+  const approvals = page.getByTestId('approvals');
+  await approvals.getByRole('button', { name: 'Request approval' }).click();
+  await page.getByPlaceholder('Assign people…').fill('Sam Lee');
+  await page.keyboard.press('Enter');
+  // The row lands before the Escape (as on slow CI): "Request approval" gives way to "Add approver".
+  await expect(approvals.getByRole('listitem').filter({ hasText: 'Sam Lee' })).toContainText('Waiting');
+  await expect(page.getByPlaceholder('Assign people…')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByPlaceholder('Assign people…')).toHaveCount(0);
+  await expect(page).toHaveURL(/\?task=/);
+  await expect(approvals).toBeVisible();
+});
+
 test('approvals: a guest who can comment requests changes, then approves; view-only cannot answer', async ({ page, browser, scratch }) => {
   const { error } = await db().from('access_grants').insert({ workspace_id: scratch.workspaceId, node_id: scratch.spaceId, user_id: USERS.casey.id, perm: 2, created_by: USERS.alex.id });
   expect(error).toBeNull();
