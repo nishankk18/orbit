@@ -16,7 +16,7 @@ import { createClient } from '@supabase/supabase-js';
 import type { Locator, Page } from '@playwright/test';
 import { generateNKeysBetween } from 'fractional-indexing';
 
-import { db, scratchList, type Scratch } from './support/db';
+import { dayISO, db, scratchList, type Scratch } from './support/db';
 import { localSupabase, PASSWORD, USERS } from './support/env';
 import { expect, test } from './support/test';
 
@@ -51,10 +51,6 @@ let dropdownId: string;
 const views: Record<string, string> = {};
 
 const pad = (i: number) => String(i).padStart(5, '0');
-function dayISO(offset: number): string {
-  const d = new Date();
-  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + offset)).toISOString();
-}
 
 /**
  * Inserts the tasks as Alex (signed in through the API, not the browser's saved session), so the

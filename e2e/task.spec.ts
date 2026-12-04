@@ -7,7 +7,7 @@ import { writeFile, mkdir } from 'node:fs/promises';
 import type { Locator, Page } from '@playwright/test';
 
 import { expect, listUrl, pageAs, test } from './support/test';
-import { db, scratchList, seedTasks, taskRow, type Scratch } from './support/db';
+import { dayKey, db, scratchList, seedTasks, taskRow, type Scratch } from './support/db';
 import { USERS } from './support/env';
 
 // ---------------------------------------------------------------------------------------------
@@ -34,11 +34,6 @@ async function openPanel(page: Page, scratch: Scratch, id: string): Promise<Loca
   return panel;
 }
 
-/** Today plus n days as the YYYY-MM-DD key Orbit stores all-day dates under (alex's zone is the machine's). */
-function dayKey(offset: number): string {
-  const d = new Date();
-  return new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + offset)).toISOString().slice(0, 10);
-}
 const dayISOFromKey = (key: string) => `${key}T00:00:00.000Z`;
 /** "Fri, Oct 9" style, as the repeat preview prints a day. */
 function formatDay(key: string): string {

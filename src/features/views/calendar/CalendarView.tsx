@@ -13,6 +13,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 
 import { useNow } from '../../../data/engine';
 import { updateTasks } from '../../../data/mutations';
+import { findCachedTask } from '../../../data/tasks';
 import { addDays, todayKey, type DayKey } from '../../../lib/dates';
 import { cn } from '../../../lib/cn';
 import type { TaskRow } from '../../../lib/types';
@@ -31,7 +32,7 @@ import { monthWeeks, rangeTitle, stepAnchor, visibleDays, weekDays, type Calenda
 import { MobileCalendar } from './MobileCalendar';
 import { MonthView, type Creating } from './MonthView';
 import { CalendarProvider, useIsMobile, type CalendarCtx } from './parts';
-import { nudgeMove, shiftPatch, type DateField } from './placement';
+import { nudgeMove, placeTask, shiftPatch, type DateField } from './placement';
 import { UnscheduledPanel } from './UnscheduledPanel';
 import { PX_PER_MIN, WeekView } from './WeekView';
 
@@ -101,23 +102,28 @@ export default function CalendarView({ view, config, setConfig, model, tasks, de
   const lastRank = useCallback(() => lastRankIn(latest.current.tasks, latest.current.defaultListId), []);
 
   const nudge = useCallback((item: CalItem, days: number, minutes: number) => {
-    const { tz: zone, perm, showWeekends: weekends, first: from, last: to } = latest.current;
+    const { tz: zone, field: f, perm, showWeekends: weekends, first: from, last: to } = latest.current;
     if (perm(item.task.list_id) < 3) return;
-    const move = nudgeMove(item.p, days, minutes, !weekends);
+    // Keys can come faster than the chip re-renders (key repeat): build on the last move, which is
+    // already in the cache, not on the dates the chip last drew.
+    const task = findCachedTask(item.task.id) ?? item.task;
+    const p = task === item.task ? item.p : placeTask(task, f, zone);
+    if (!p) return;
+    const move = nudgeMove(p, days, minutes, !weekends);
     if (!move) return;
-    const patch = shiftPatch(item.task, move.days, move.minutes, zone);
+    const patch = shiftPatch(task, move.days, move.minutes, zone);
     if (!Object.keys(patch).length) return;
     // The task re-renders in its new cell; have it take keyboard focus back, and follow it when
     // the move takes it off screen.
-    requestRefocus(item.task.id);
-    const start = addDays(item.p.start, move.days);
-    const end = addDays(item.p.end, move.days);
+    requestRefocus(task.id);
+    const start = addDays(p.start, move.days);
+    const end = addDays(p.end, move.days);
     const reveal = end < from ? end : start > to ? start : null;
     if (reveal) {
       setAnchor(reveal);
       setFocusDay(reveal);
     }
-    void updateTasks([item.task.id], patch, { undo: 'Task rescheduled' });
+    void updateTasks([task.id], patch, { undo: 'Task rescheduled' });
   }, []);
 
   const activate = useCallback((taskId: string, e: MouseEvent | KeyboardEvent) => {

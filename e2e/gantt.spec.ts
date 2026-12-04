@@ -168,14 +168,15 @@ test.describe('gantt', () => {
       await page.waitForTimeout(250);
       await page.screenshot({ path: shot(`zoom-${zoom}`) });
     }
-    const now = new Date();
-    const year = now.getFullYear();
-    await expect(header.getByText(`Q${Math.floor(now.getMonth() / 3) + 1} ${year}`)).toBeVisible();
+    // Today in the profile zone, as the app sees it (not the runner's).
+    const now = new Date(dayISO(0));
+    const year = now.getUTCFullYear();
+    await expect(header.getByText(`Q${Math.floor(now.getUTCMonth() / 3) + 1} ${year}`)).toBeVisible();
     await page.getByRole('button', { name: 'Month', exact: true }).click();
     await expect(header.getByText(String(year), { exact: true }).first()).toBeVisible();
     await page.getByRole('button', { name: 'Day', exact: true }).click();
     // Day zoom marks today's date in the header.
-    await expect(header.getByText(now.toLocaleString('en-US', { month: 'long' }) + ` ${year}`).first()).toBeVisible();
+    await expect(header.getByText(now.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' }) + ` ${year}`).first()).toBeVisible();
   });
 
   test('the Today button and T bring today back into view', async ({ page, scratch }) => {

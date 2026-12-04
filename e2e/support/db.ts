@@ -106,9 +106,17 @@ export async function taskRow(id: string) {
   return data;
 }
 
-/** Days from today as an all-day date (UTC midnight), the way Orbit stores them. */
-export function dayISO(offset: number): string {
-  const d = new Date();
-  const utc = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() + offset);
-  return new Date(utc).toISOString();
+/** The demo users' profile zone (seed.sql). Orbit's "today" is the day there, not on the test runner. */
+export const PROFILE_TZ = 'America/New_York';
+
+/** Today in the profile zone plus n days, as a YYYY-MM-DD day key. */
+export function dayKey(offset: number, now: Date = new Date()): string {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: PROFILE_TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
+  const [y, m, d] = today.split('-').map(Number);
+  return new Date(Date.UTC(y!, m! - 1, d! + offset)).toISOString().slice(0, 10);
+}
+
+/** Days from today (in the profile zone) as an all-day date (UTC midnight), the way Orbit stores them. */
+export function dayISO(offset: number, now?: Date): string {
+  return `${dayKey(offset, now)}T00:00:00.000Z`;
 }

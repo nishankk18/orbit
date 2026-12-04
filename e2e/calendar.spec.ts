@@ -874,6 +874,11 @@ test('week view: all-day strip drops, keyboard minutes, weekends hidden', async 
   await expect.poll(async () => iso((await taskRow(nudgeId!)).due_at)).toBe(nyISO(t, 9, 30));
   await page.keyboard.press('Alt+ArrowUp');
   await expect.poll(async () => iso((await taskRow(nudgeId!)).due_at)).toBe(nyISO(t, 9, 15));
+  // Presses faster than the block re-renders (key repeat) each still count.
+  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press('Alt+ArrowDown');
+  await page.keyboard.press('Alt+ArrowDown');
+  await expect.poll(async () => iso((await taskRow(nudgeId!)).due_at)).toBe(nyISO(t, 10, 0));
 
   // Hiding weekends leaves five columns.
   await page.getByRole('switch', { name: 'Show weekends' }).click();
