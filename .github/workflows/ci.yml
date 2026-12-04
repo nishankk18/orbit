@@ -48,7 +48,7 @@ jobs:
           cache: npm
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 2.120.0
       - run: npm ci
       - run: cp .env.example .env.local
       # Studio and the log pipeline are not needed by any test; skipping them saves a few minutes.

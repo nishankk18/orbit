@@ -1,21 +1,22 @@
-# Weekly update PRs, grouped so a week's minor and patch bumps arrive as one PR to review and test.
-# Major versions come one PR each, since they are where breaking changes live.
+# One grouped update PR per month for npm and one for GitHub Actions. Major versions are skipped:
+# they need a deliberate upgrade, not an automated PR. Security fixes still arrive as soon as they exist.
 version: 2
 updates:
   - package-ecosystem: npm
     directory: /
     schedule:
-      interval: weekly
-      day: monday
-    open-pull-requests-limit: 10
+      interval: monthly
+    open-pull-requests-limit: 2
+    ignore:
+      - dependency-name: '*'
+        update-types: ['version-update:semver-major']
     groups:
-      minor-and-patch:
-        update-types: [minor, patch]
+      dependencies:
+        patterns: ['*']
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
-      day: monday
+      interval: monthly
     groups:
       actions:
         patterns: ['*']
