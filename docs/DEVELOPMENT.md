@@ -1,6 +1,6 @@
-# Orbit
+# Developing Orbit
 
-Work-management SaaS (a ClickUp / Monday.com alternative). Vite + React 19 + TypeScript + Tailwind v4 + react-router 7, Supabase (auth, Postgres + RLS, storage, Realtime broadcast), a Cloudflare Worker for `/api/*`. Same house stack as `~/Documents/roledraft`.
+Work-management SaaS (a ClickUp / Monday.com alternative). Vite + React 19 + TypeScript + Tailwind v4 + react-router 7, Supabase (auth, Postgres + RLS, storage, Realtime broadcast), a Cloudflare Worker for `/api/*`.
 
 ## Commands
 
@@ -25,15 +25,11 @@ src/features/*        screens: auth, shell, views/{list,board,table,calendar,gan
 worker/               Cloudflare Worker (/api/*): invites, ai, billing (Polar), digest (cron email), account, errors
 ```
 
-## Current status (read first)
+## Status
 
-Phase 1 (the core) is done and was fully tested. A second wave added: time tracking, notification controls + email digest, search across comments/checklists, client share links + approvals, Orbit AI (summarize, break into subtasks), templates + onboarding, automations, Overview dashboards, intake forms, docs/wiki, account lifecycle + Polar billing scaffolding, a public marketing site, and production hardening (CI, error reporting). Each feature has a note in `docs/changes/<feature>.md` (what was built, files, tests, known limits). Why these features: `docs/RESEARCH.md`.
+Orbit is pre-1.0. Everything in `docs/FEATURES.md` is built and covered by tests; why those features were chosen is in `docs/RESEARCH.md`, and how we test is in `docs/TESTING.md`. Known gaps before a production launch: turn on secure password change in Supabase Auth, and add live Polar product ids for paid plans.
 
-Every feature of that wave has now had a December review (a "Review (December)" section in each note). Fixed in that pass: deleted workspaces' public forms (`20261203130000`), automation comments' author and actor (`20261203130100`), digest unsubscribe/key checks and stale digest items (`20261203130200`), account deletion for anyone who authored rows (`20261203130600`), double Polar checkout, two slow scrub regexes, staging `POLAR_SERVER`, color contrast and accessible names (axe), and stale e2e specs. `docs/TESTING.md`, `docs/UAT.md` and `docs/EXPLORATORY.md` are written.
-- Last full run (Dec 3, integration): typecheck + lint clean; vitest 980/980; pgTAP 630/630 (also from a fresh database, all migrations in order); Playwright desktop 338 passed / 1 date-skipped, mobile 13/13. The `perf` project was not run.
-- Still open (by choice, see each note's "Known limits"): `secure_password_change` is off; billing has no live Polar product ids yet; docs search limits in `docs/changes/docs.md`.
-- The December work is uncommitted on top of the first commit.
-- Secrets are never in the repo: real keys go in `.dev.vars` (copy `.dev.vars.example`) or `wrangler secret put`. The Supabase keys in code are the public local-dev defaults.
+Secrets are never in the repo: real keys go in `.dev.vars` (copy `.dev.vars.example`) or `wrangler secret put`. The Supabase keys in code are the public local-dev defaults.
 
 ## Conventions that matter
 

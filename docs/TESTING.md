@@ -25,7 +25,7 @@ npm run smoke -- <url>   # post-deploy checks against a running deployment
 
 Before running e2e or pgTAP locally: `colima start` (if Docker is down), `npm run db:start`,
 `npm run db:reset` (applies every migration in order, then `supabase/seed.sql`). Demo logins and
-the password are in `CLAUDE.md`. To run Playwright against a dev server you already started, set
+the password are in `docs/DEVELOPMENT.md`. To run Playwright against a dev server you already started, set
 `PW_NO_WEBSERVER=1` so the run doesn't stop that server when it finishes.
 
 ## 2. The test pyramid at a glance
@@ -263,7 +263,7 @@ the password are in `CLAUDE.md`. To run Playwright against a dev server you alre
 ### Entry criteria (a release candidate may start testing when)
 1. The branch is merged to `main` and CI is green: typecheck, lint, unit, build, pgTAP,
    Playwright desktop, dependency audit, CodeQL (no new high/critical alerts).
-2. Every feature in the release has a `docs/changes/<feature>.md` note with known limits.
+2. Every feature in the release has its known limits written down in the pull request that ships it.
 3. Migrations apply on a fresh database (CI) and `db push --dry-run` against staging lists only
    the expected files.
 4. Staging is deployed from the candidate commit and `npm run smoke -- https://staging.<domain>`
@@ -284,7 +284,7 @@ the password are in `CLAUDE.md`. To run Playwright against a dev server you alre
 
 ### Release checklist
 - [ ] CI green on the release commit (link the run).
-- [ ] `docs/changes/*.md` updated; CHANGELOG / `/changelog` page entry written.
+- [ ] Known limits noted in the release pull requests; CHANGELOG / `/changelog` page entry written.
 - [ ] `npm run db:types` committed if migrations changed.
 - [ ] Staging: `db push` → deploy → `npm run smoke` → manual smoke test (OPERATIONS.md).
 - [ ] Mobile and perf Playwright projects run locally; results noted in the release issue.

@@ -5,7 +5,7 @@ Thanks for helping! Bug reports, ideas, docs fixes and code are all welcome.
 ## Before you start
 
 - For anything bigger than a small fix, open an issue first so we can agree on the approach.
-- Read [`CLAUDE.md`](CLAUDE.md). Despite the name, it's the shortest guide to how the code fits together and the conventions that matter. It's also what AI coding assistants read.
+- Read [`docs/DEVELOPMENT.md`](docs/DEVELOPMENT.md), the shortest guide to how the code fits together and the conventions that matter.
 
 ## Set up
 
